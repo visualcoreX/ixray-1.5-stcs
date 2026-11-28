@@ -130,11 +130,13 @@ void	CSoundRender_TargetA::update			()
     }
 }
 
-void	CSoundRender_TargetA::clear_sends()
+void	CSoundRender_TargetA::clear_sends(ALuint slot_)
 {
 	const int	sends	= SoundRenderA ? _min(int(SoundRenderA->max_sends()), int(max_sends)) : 0;
 	for (int i=0; i<sends; ++i)
 	{
+		// the ones going to <slot_>, and any not known yet
+		if (cache_send[i]!=slot_ && cache_send[i]!=ALuint(-1))	continue;
 		alSource3i		(pSource, AL_AUXILIARY_SEND_FILTER, AL_EFFECTSLOT_NULL, i, AL_FILTER_NULL);
 		cache_send[i]	= ALuint(-1);
 	}

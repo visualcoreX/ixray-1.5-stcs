@@ -21,7 +21,9 @@ CSoundRender_CoreA::CSoundRender_CoreA	():CSoundRender_Core()
 		C.buffer		= 0;
 		C.weight		= 0.f;
 		C.applied_gain	= -1.f;
+		C.idle			= 0.f;
 		C.ok			= false;
+		C.live			= false;
 	}
 }
 
@@ -101,7 +103,7 @@ ALuint CSoundRender_CoreA::get_send_slot(int send, CSoundRender_Emitter* E) cons
     }
 
     if (conv_active())
-        return (send<srs_count && m_conv[send].ok) ? m_conv[send].slot : AL_EFFECTSLOT_NULL;
+        return (send<srs_count && m_conv[send].live) ? m_conv[send].slot : AL_EFFECTSLOT_NULL;
     return (send==0) ? slot : AL_EFFECTSLOT_NULL;
 }
 
@@ -110,9 +112,22 @@ void CSoundRender_CoreA::commit()
     // Tell the effect slot to use the loaded effect object. Note that this
     // effectively copies the effect properties. You can modify or delete the
     // effect object afterward without affecting the effect slot.
+    // Only while the EAX zones are what is heard (snd_efx on, the convolution reverb off or missing): a slot
+    // with an effect runs it whether anything sends to it or not, so otherwise it is left empty.
+    const bool	eax			= psSoundFlags.test(ss_EFX) && !conv_active();
+    if (!eax)
+    {
+        if (m_eax_attached)
+        {
+            A_CHK(alAuxiliaryEffectSloti(slot, AL_EFFECTSLOT_EFFECT, AL_EFFECT_NULL));
+            m_eax_attached	= false;
+        }
+        return;
+    }
     A_CHK(alAuxiliaryEffectSlotf(slot, AL_EFFECTSLOT_GAIN, 1.f));
     A_CHK(alAuxiliaryEffectSloti(slot, AL_EFFECTSLOT_AUXILIARY_SEND_AUTO, false));
     A_CHK(alAuxiliaryEffectSloti(slot, AL_EFFECTSLOT_EFFECT, effect));
+    m_eax_attached			= true;
 }
 
 void CSoundRender_CoreA::set_listener(const CSoundRender_Environment& env)

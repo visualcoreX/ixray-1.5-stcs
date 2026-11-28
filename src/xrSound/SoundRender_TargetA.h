@@ -37,8 +37,8 @@ public:
 	virtual void				update					();
 	virtual void				fill_parameters			();
 			void				source_changed			();
-	// Point every send at nothing, now: a slot cannot be deleted while a source still sends to it.
-	// The next fill_parameters sends it wherever it belongs again.
-			void				clear_sends				();
+	// Point the sends that go to <slot_> at nothing, now: a slot cannot be deleted while a source still sends
+	// to it. The next fill_parameters sends them wherever they belong again.
+			void				clear_sends				(ALuint slot_);
 };
 #endif

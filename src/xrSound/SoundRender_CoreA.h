@@ -73,19 +73,24 @@ class CSoundRender_CoreA: public CSoundRender_Core
 	ALuint effect{};
 	ALuint effectfv{};
 	ALuint slot{};
+	bool m_eax_attached{false};		// the EAX zone effect is in <slot> (commit)
 
 	// Convolution reverb: one aux slot per space (outdoor, indoor, underground), each convolving with its own
 	// impulse response. A source sends to all of them on sends 0..2 and the slots' gains cross-fade, so
 	// leaving a building blends one room into the other instead of switching it. See SoundRender_CoreA_Reverb.cpp.
+	// A slot convolves all the time it exists, fed or not, so only the spaces in use have one: the IR stays
+	// loaded in its buffer and the slot is made when the space is needed, dropped a while after it is not.
 	struct conv_space
 	{
-		ALuint					slot;
+		ALuint					slot;			// 0 while the space has no slot (not in use)
 		ALuint					effect;
-		ALuint					buffer;
+		ALuint					buffer;			// the IR, kept while the slot comes and goes
 		shared_str				ir;				// what is loaded (or failed to load) into it
 		float					weight;			// 0..1, its share of the cross-fade
 		float					applied_gain;	// last AL_EFFECTSLOT_GAIN written
-		bool					ok;
+		float					idle;			// seconds it has sat silent and unwanted, with its slot up
+		bool					ok;				// the IR is in the buffer: the space can be heard
+		bool					live;			// the slot is up and convolving: sources may send to it
 	};
 	conv_space				m_conv[srs_count];
 	ALenum					m_conv_type{};		// AL_EFFECT_CONVOLUTION_*_SOFT as this OpenAL names it; 0 = none
@@ -100,8 +105,11 @@ class CSoundRender_CoreA: public CSoundRender_Core
 	shared_str				conv_wanted_ir			(int space) const;
 	void					conv_build				(int space, const shared_str& ir);
 	void					conv_release			(int space);
+	bool					conv_slot_up			(int space);
+	void					conv_slot_down			(int space);
 	bool					conv_active				() const;
-	void					clear_target_sends		();
+	bool					conv_wanted				() const;
+	void					clear_target_sends		(ALuint slot_);
 
 protected:
 	virtual void			update_listener			( const Fvector& P, const Fvector& D, const Fvector& N, float dt );

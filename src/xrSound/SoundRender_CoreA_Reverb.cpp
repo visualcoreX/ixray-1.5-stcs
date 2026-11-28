@@ -11,6 +11,12 @@
 // slots' gains cross-fade from one space to the next, equal-power, over fade_time. One convolution per
 // space, not per sound: the cost does not grow with the number of sounds playing.
 //
+// A slot with the effect convolves every mix whether anything sends to it or not, at a cost that grows with
+// the IR's length (and with the square of the mix rate, see psSoundMixRate). So a space has a slot only
+// while it is heard or fading: its IR waits in a buffer, the slot is made when the listener enters the
+// space and dropped conv_hold_time after it fell silent. Outdoors, with the shortest IR, that is about a
+// fifth of the cost of all three. With snd_efx or snd_reverb_conv off there is no slot at all.
+//
 // The effect is AL_SOFTX_convolution_reverb in OpenAL Soft 1.23 (AL_EFFECT_CONVOLUTION_REVERB_SOFT) and
 // AL_SOFT_convolution_effect from 1.24 (AL_EFFECT_CONVOLUTION_SOFT); the enum is looked up by name, so
 // either works. Without it, or without the config, the EAX zones stay as they were.
@@ -23,6 +29,10 @@
 // AL_EFFECTSLOT_GAIN tops out at 1, so the IR is stored this much louder and the slot gain divided by it:
 // gain_* and snd_reverb_gain can then reach +12 dB over a normalized IR
 static const float	conv_headroom	= 4.f;
+
+// how long a space's slot outlives its last use: walking in and out of a doorway keeps both up instead of
+// loading an IR into a new slot on every step
+static const float	conv_hold_time	= 5.f;
 
 static LPCSTR const	space_name[srs_count] = { "outdoor", "indoor", "underground" };
 
@@ -130,15 +140,76 @@ void CSoundRender_CoreA::conv_destroy()
 void CSoundRender_CoreA::conv_release(int space)
 {
 	conv_space&	C		= m_conv[space];
-	if (C.slot)			alDeleteAuxiliaryEffectSlots(1, &C.slot);
-	if (C.effect)		alDeleteEffects(1, &C.effect);
+	conv_slot_down		(space);
 	if (C.buffer)		alDeleteBuffers(1, &C.buffer);
+	alGetError			();
+	C.buffer			= 0;
+	C.ok				= false;
+}
+
+// Gives space <space> its slot: the effect, fed the IR waiting in the buffer. OpenAL Soft prepares the IR
+// for the convolution right here, on this thread. False when it cannot; the space is then given up on.
+bool CSoundRender_CoreA::conv_slot_up(int space)
+{
+	conv_space&	C		= m_conv[space];
+	if (C.live)			return true;
+	if (!C.ok)			return false;
+
+	alGetError			();
+	alGenAuxiliaryEffectSlots	(1, &C.slot);
+	alGenEffects		(1, &C.effect);
+	alAuxiliaryEffectSlotf	(C.slot, AL_EFFECTSLOT_GAIN, 0.f);
+	alEffecti			(C.effect, AL_EFFECT_TYPE, m_conv_type);
+	ALenum		err		= alGetError();
+	if (err!=AL_NO_ERROR)
+	{
+		Msg				("! SOUND: reverb %s: can't create the convolution effect: %s", space_name[space], alGetString(err));
+		conv_release	(space);
+		return			false;
+	}
+
+	// The IR goes in before the effect: OpenAL Soft takes a buffer only while the slot is still in its
+	// initial state, and attaching the effect starts it playing (the effect then loads the slot's buffer).
+	// Should an OpenAL want it the other way round, try that.
+	alAuxiliaryEffectSloti	(C.slot, AL_BUFFER, C.buffer);
+	const ALenum err_buf= alGetError();
+	alAuxiliaryEffectSloti	(C.slot, AL_EFFECTSLOT_EFFECT, C.effect);
+	err					= alGetError();
+	if (err==AL_NO_ERROR && err_buf!=AL_NO_ERROR)
+	{
+		alAuxiliaryEffectSloti	(C.slot, AL_BUFFER, C.buffer);
+		err				= alGetError();
+	}
+	if (err!=AL_NO_ERROR)
+	{
+		Msg				("! SOUND: reverb %s: the slot refused the IR: %s", space_name[space], alGetString(err));
+		conv_release	(space);
+		return			false;
+	}
+
+	C.live				= true;
+	C.applied_gain		= 0.f;
+	C.idle				= 0.f;
+	return				true;
+}
+
+// Drops space <space>'s slot, keeping its IR. The sources' sends to it are cleared first: OpenAL will not
+// delete a slot something still sends to.
+void CSoundRender_CoreA::conv_slot_down(int space)
+{
+	conv_space&	C		= m_conv[space];
+	C.live				= false;		// get_send_slot stops handing it out
+	if (C.slot)
+	{
+		clear_target_sends			(C.slot);
+		alDeleteAuxiliaryEffectSlots(1, &C.slot);
+	}
+	if (C.effect)		alDeleteEffects(1, &C.effect);
 	alGetError			();
 	C.slot				= 0;
 	C.effect			= 0;
-	C.buffer			= 0;
-	C.ok				= false;
 	C.applied_gain		= -1.f;
+	C.idle				= 0.f;
 }
 
 // snd_reverb_ir_<space> when set (and not "default"), else the config's; lower case, no extension
@@ -157,8 +228,7 @@ shared_str CSoundRender_CoreA::conv_wanted_ir(int space) const
 	return				shared_str(v);
 }
 
-// Loads <ir> into space <space>'s slot, dropping whatever it had. Every source must have stopped sending
-// to the old slot first (clear_target_sends), or OpenAL refuses to delete it.
+// Loads <ir> into space <space>'s buffer, dropping whatever it had (and its slot, if it was up).
 void CSoundRender_CoreA::conv_build(int space, const shared_str& ir)
 {
 	conv_space&	C		= m_conv[space];
@@ -222,39 +292,8 @@ void CSoundRender_CoreA::conv_build(int space, const shared_str& ir)
 		return;
 	}
 
-	alGenAuxiliaryEffectSlots	(1, &C.slot);
-	alGenEffects		(1, &C.effect);
-	alAuxiliaryEffectSlotf	(C.slot, AL_EFFECTSLOT_GAIN, 0.f);
-	alEffecti			(C.effect, AL_EFFECT_TYPE, m_conv_type);
-	err					= alGetError();
-	if (err!=AL_NO_ERROR)
-	{
-		Msg				("! SOUND: reverb %s: can't create the convolution effect: %s", space_name[space], alGetString(err));
-		conv_release	(space);
-		return;
-	}
-
-	// The IR goes in before the effect: OpenAL Soft takes a buffer only while the slot is still in its
-	// initial state, and attaching the effect starts it playing (the effect then loads the slot's buffer).
-	// Should an OpenAL want it the other way round, try that.
-	alAuxiliaryEffectSloti	(C.slot, AL_BUFFER, C.buffer);
-	const ALenum err_buf= alGetError();
-	alAuxiliaryEffectSloti	(C.slot, AL_EFFECTSLOT_EFFECT, C.effect);
-	err					= alGetError();
-	if (err==AL_NO_ERROR && err_buf!=AL_NO_ERROR)
-	{
-		alAuxiliaryEffectSloti	(C.slot, AL_BUFFER, C.buffer);
-		err				= alGetError();
-	}
-	if (err!=AL_NO_ERROR)
-	{
-		Msg				("! SOUND: reverb %s: the slot refused the IR: %s", space_name[space], alGetString(err));
-		conv_release	(space);
-		return;
-	}
-
+	// the slot comes when the space is first needed (reverb_update)
 	C.ok				= true;
-	C.applied_gain		= 0.f;
 	Msg					("SOUND: reverb %s: %s, %s, %d Hz, %.2f s%s", space_name[space], name, channels==1?"mono":"stereo", rate, float(frames)/float(rate),
 						 s_reverb.normalize ? make_string(", normalized %+.1f dB", 20.f*log10f(scale/conv_headroom)).c_str() : "");
 }
@@ -268,10 +307,16 @@ bool CSoundRender_CoreA::conv_active() const
 	return										false;
 }
 
-void CSoundRender_CoreA::clear_target_sends()
+// anything heard through the convolution reverb at all: then the spaces in use get their slots
+bool CSoundRender_CoreA::conv_wanted() const
+{
+	return				m_is_supported && psSoundFlags.test(ss_EFX) && conv_active();
+}
+
+void CSoundRender_CoreA::clear_target_sends(ALuint slot_)
 {
 	for (u32 it=0; it<s_targets.size(); it++)
-		static_cast<CSoundRender_TargetA*>(s_targets[it])->clear_sends();
+		static_cast<CSoundRender_TargetA*>(s_targets[it])->clear_sends(slot_);
 }
 
 void CSoundRender_CoreA::set_reverb_listener(LPCSTR level, bool indoor)
@@ -291,19 +336,25 @@ void CSoundRender_CoreA::reverb_update(float dt)
 	if (!m_conv_type)					return;
 
 	// snd_reverb_ir_*: swap an IR on the fly, to compare variants
-	bool		cleared	= false;
 	for (int i=0; i<srs_count; ++i)
 	{
 		if (0==xr_strcmp(m_rv_console[i], psSoundReverbIR[i]))	continue;
 		xr_strcpy		(m_rv_console[i], psSoundReverbIR[i]);
 		const shared_str want = conv_wanted_ir(i);
 		if (want==m_conv[i].ir)			continue;
-		if (!cleared)
-		{
-			clear_target_sends	();
-			cleared		= true;
-		}
 		conv_build		(i, want);
+	}
+
+	// switched off (snd_efx, snd_reverb_conv): no slot convolves at all; switched back on, the space comes
+	// in at once, as on a level load
+	if (!conv_wanted())
+	{
+		for (int i=0; i<srs_count; ++i)
+		{
+			if (m_conv[i].slot)			conv_slot_down(i);
+			m_conv[i].weight	= 0.f;
+		}
+		return;
 	}
 
 	// the space the listener is in; one with no IR borrows the next one up (underground -> indoor -> outdoor)
@@ -317,7 +368,6 @@ void CSoundRender_CoreA::reverb_update(float dt)
 	for (int i=0; i<srs_count; ++i)
 		total			+= m_conv[i].weight;
 	const float	step	= (total<EPS_S || s_reverb.fade_time<EPS_S) ? 1.f : dt/s_reverb.fade_time;
-	const bool	active	= conv_active();
 	for (int i=0; i<srs_count; ++i)
 	{
 		conv_space&	C	= m_conv[i];
@@ -326,7 +376,24 @@ void CSoundRender_CoreA::reverb_update(float dt)
 		else if (C.weight>goal)	C.weight = _max(C.weight-step, goal);
 		if (!C.ok)				continue;
 
-		float		g	= active ? _sqrt(C.weight)*s_reverb.gain[i]*psSoundReverbGain/conv_headroom : 0.f;
+		// a slot only for the space heard or fading, kept conv_hold_time past its last use
+		if (i==target || C.weight>0.f)
+		{
+			C.idle		= 0.f;
+			if (!conv_slot_up(i))	continue;
+		}
+		else if (C.live)
+		{
+			C.idle		+= dt;
+			if (C.idle>=conv_hold_time)
+			{
+				conv_slot_down	(i);
+				continue;
+			}
+		}
+		if (!C.live)			continue;
+
+		float		g	= _sqrt(C.weight)*s_reverb.gain[i]*psSoundReverbGain/conv_headroom;
 		clamp			(g, 0.f, 1.f);
 		if (_abs(g-C.applied_gain)>0.0005f)
 		{
