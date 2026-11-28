@@ -206,8 +206,11 @@ void CSoundRender_CoreA::_initialize(int stage)
     deviceSpecifier         	= alcGetString		(pDevice, ALC_DEVICE_SPECIFIER);
 
     // Create context. Four aux sends a source, not OpenAL Soft's default two: the convolution reverb
-    // feeds one slot per space (three) so it can cross-fade between them.
-    const ALCint				ctx_attr[] = { ALC_MAX_AUXILIARY_SENDS, 4, 0 };
+    // feeds one slot per space (three) so it can cross-fade between them. And the mix rate, snd_mix_rate
+    // (44.1 kHz; SoundRender_Core.cpp says why): OpenAL Soft takes a rate below the device's and converts,
+    // one above it it ignores.
+    const ALCint				mix_rate	= (psSoundMixRate>0) ? _max(psSoundMixRate, 8000) : 0;
+    const ALCint				ctx_attr[]	= { ALC_MAX_AUXILIARY_SENDS, 4, mix_rate ? ALC_FREQUENCY : 0, mix_rate, 0 };
     pContext					= alcCreateContext	(pDevice,ctx_attr);
 	if (pContext == nullptr) {
 		CHECK_OR_EXIT			(0,"SOUND: OpenAL: Failed to create context.");
@@ -223,6 +226,13 @@ void CSoundRender_CoreA::_initialize(int stage)
     
     // Set active context
     AC_CHK				        (alcMakeContextCurrent(pContext));
+
+    ALCint						freq = 0;
+    alcGetIntegerv				(pDevice, ALC_FREQUENCY, 1, &freq);
+    if (mix_rate)				Msg("SOUND: OpenAL mixes at %d Hz (snd_mix_rate %d)", freq, mix_rate);
+    else						Msg("SOUND: OpenAL mixes at %d Hz, the device's own rate (snd_mix_rate 0)", freq);
+    if (freq>48000)
+        Msg						("! SOUND: mixing at %d Hz makes the convolution reverb several times heavier; snd_mix_rate 44100, or 48000 Hz for the device in Windows, fixes it", freq);
 
     // initialize listener
     A_CHK				        (alListener3f		(AL_POSITION,0.f,0.f,0.f));

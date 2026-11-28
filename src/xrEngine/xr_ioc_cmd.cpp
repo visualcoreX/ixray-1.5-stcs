@@ -869,6 +869,7 @@ void CCC_Register()
 	CMD3(CCC_String,	"snd_reverb_ir_indoor",		psSoundReverbIR[srs_Indoor],		SND_REVERB_IR_LEN);
 	CMD3(CCC_String,	"snd_reverb_ir_underground",psSoundReverbIR[srs_Underground],	SND_REVERB_IR_LEN);
 	CMD4(CCC_Integer,	"snd_targets",			&psSoundTargets,	4,64		);
+	CMD4(CCC_Integer,	"snd_mix_rate",			&psSoundMixRate,	0,192000	);	// 0 = the device's own rate; applies on snd_restart
 	CMD4(CCC_Float,		"snd_cull",				&psSoundCull,		0.0001f, 0.1f);	// amplitude below which an emitter is faded out and released; scaled by the master volume, see CSoundRender_Emitter::update_culling
 	CMD4(CCC_Integer,	"snd_cache_size",		&psSoundCacheSizeMB,4,32		);
 

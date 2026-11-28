@@ -14,6 +14,11 @@ Flags32	psSoundFlags			= {ss_Hardware | ss_EFX | ss_ConvReverb};
 float	psSoundReverbGain		= 1.0f;
 int		psSoundReverbSpace		= -1;
 char	psSoundReverbIR[srs_count][SND_REVERB_IR_LEN]	= { "", "", "" };
+// The sounds and the reverb's impulse responses are all 44.1 kHz. Left to itself OpenAL Soft mixes at whatever
+// the output device is set to in Windows, and the convolution reverb's cost grows with the square of that rate:
+// a device at 192 kHz made it ~16 times heavier than at 48 kHz, more than a core, and the mixer fell behind
+// (choppy sound, and every play/stop waited on it: 100 ms sound updates). Windows converts the 44.1 kHz stream.
+int		psSoundMixRate			= 44100;
 float	psSoundOcclusionScale	= 0.5f;
 float	psSoundCull				= 0.01f;
 float	psSoundRolloff			= 0.75f;

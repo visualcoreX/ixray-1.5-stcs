@@ -52,6 +52,7 @@ enum {
 XRSOUND_API extern float			psSoundReverbGain		;	// snd_reverb_gain: the wet level of every space, on top of its own
 XRSOUND_API extern int				psSoundReverbSpace		;	// snd_reverb_space: -1 decide by the listener, else force srs_*
 XRSOUND_API extern char				psSoundReverbIR[srs_count][SND_REVERB_IR_LEN];	// snd_reverb_ir_*: "" = the config's
+XRSOUND_API extern int				psSoundMixRate			;	// snd_mix_rate: the rate OpenAL mixes at, 0 = the output device's own (applies on snd_restart)
 
 // Flags
 enum {
