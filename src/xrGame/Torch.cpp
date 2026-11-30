@@ -136,7 +136,12 @@ void CTorch::SwitchNightVision()
 void CTorch::SwitchNightVision(bool vision_on)
 {
 	if(!m_bNightVisionEnabled) return;
-	
+
+	// Everything that takes the goggles away -- undressing (CCustomOutfit::OnMoveToRuck), an upgrade, the
+	// torch leaving the actor -- asks for "off" whether they were on or not, and the off sound played every
+	// time: taking off a suit clicked the goggles off although they had never been on (vanilla did it too).
+	const bool was_on		= m_bNightVisionOn;
+
 	if(vision_on /*&& (m_NightVisionChargeTime > m_NightVisionRechargeTimeMin || OnClient())*/)
 	{
 		//m_NightVisionChargeTime = m_NightVisionDischargeTime*m_NightVisionChargeTime/m_NightVisionRechargeTime;
@@ -166,7 +171,11 @@ void CTorch::SwitchNightVision(bool vision_on)
 	}
 
 	CCustomOutfit* pCO=pA->GetOutfit();
-	if(pCO&&pCO->m_NightVisionSect.size()&&!b_allow){
+	// Only a request to turn them ON is refused here (with the broken sound); "off" goes on below and
+	// cleans up quietly. A refused request no longer leaves the goggles marked on either, which made the
+	// next press an "off" (with the off sound) instead of another try.
+	if(vision_on&&pCO&&pCO->m_NightVisionSect.size()&&!b_allow){
+		m_bNightVisionOn	= false;
 		m_sounds.PlaySound("NightVisionBrokenSnd", pA->Position(), pA, bPlaySoundFirstPerson);
 		return;
 	}
@@ -191,7 +200,8 @@ void CTorch::SwitchNightVision(bool vision_on)
 		// finds no pp -- but the mask still has to come down. gwr_nv_screen_mask/RemoveCustomStatic is a no-op
 		// if it isn't showing, so this is safe when NV was already fully off.
 		gwr_nv_screen_mask	(false);
-		m_sounds.PlaySound("NightVisionOffSnd", pA->Position(), pA, bPlaySoundFirstPerson);
+		if (was_on)
+			m_sounds.PlaySound("NightVisionOffSnd", pA->Position(), pA, bPlaySoundFirstPerson);
 		m_sounds.StopSound("NightVisionIdleSnd");
 	}
 }
