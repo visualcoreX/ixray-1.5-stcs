@@ -174,7 +174,11 @@ void CALifeSpawnRegistry::load_updates		(IReader &stream)
 	for (IReader *chunk = stream.open_chunk_iterator(vertex_id); chunk; chunk = stream.open_chunk_iterator(vertex_id,chunk)) {
 		VERIFY						(u32(ALife::_SPAWN_ID(-1)) > vertex_id);
 		const SPAWN_GRAPH::CVertex	*vertex = m_spawns.vertex(ALife::_SPAWN_ID(vertex_id));
-		VERIFY						(vertex);
+		// a save made before a spawn point was taken out of all.spawn still has its chunk
+		if (!vertex) {
+			Msg						("~ spawn: the save has spawn point %d, which all.spawn no longer has; skipped",vertex_id);
+			continue;
+		}
 		vertex->data()->load_update	(*chunk);
 	}
 }
