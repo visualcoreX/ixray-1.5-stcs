@@ -11,6 +11,7 @@
 #include "../xrEngine/gamemtllib.h"
 #include "ui/UIMainIngameWnd.h"
 #include "Grenade.h"
+#include "WeaponMagazined.h"
 #include "WeaponRPG7.h"
 #include "ExplosiveRocket.h"
 #include "game_cl_base.h"
@@ -68,7 +69,9 @@ BOOL CActor::feel_touch_on_contact	(CObject *O)
 
 void CActor::PickupModeOn()
 {
-	m_bPickupMode = true;
+	m_bPickupMode		= true;
+	m_world_unload_id	= u16(-1);
+	m_world_unloaded	= false;
 }
 
 void CActor::PickupModeOff()
@@ -122,6 +125,9 @@ void CActor::PickupModeUpdate()
 	if(!m_bPickupMode) return;
 	if (GameID() != eGameIDSingle) return;
 
+	// Nothing is taken here any more: USE takes the item when it is let go (CActor::PickupOnRelease), so a
+	// hold can unload a gun first. While it is held the names of what lies around are still shown.
+#if 0
 	//подбирание объекта
 	if(	m_pObjectWeLookingAt									&& 
 		m_pObjectWeLookingAt->cast_inventory_item()				&& 
@@ -134,6 +140,7 @@ void CActor::PickupModeUpdate()
 		P.w_u16			(m_pObjectWeLookingAt->ID());
 		u_EventSend		(P);
 	}
+#endif
 
 	//. ????? GetNearest ?????
 	feel_touch_update	(Position(), m_fPickupInfoRadius);
@@ -149,6 +156,8 @@ void CActor::PickupModeUpdate()
 BOOL	g_b_COD_PickUpMode = TRUE;
 void	CActor::PickupModeUpdate_COD	()
 {
+	m_pickup_nearest_id		= u16(-1);
+	m_unload_candidate_id	= u16(-1);
 	if (Level().CurrentViewEntity() != this || !g_b_COD_PickUpMode) return;
 		
 	if (!g_Alive() || eacFirstEye != cam_active) 
@@ -167,6 +176,10 @@ void	CActor::PickupModeUpdate_COD	()
 
 	float maxlen = 1000.0f;
 	CInventoryItem* pNearestItem = NULL;
+	// ...and, in the same area, the nearest loaded gun: what a held USE unloads (UpdateWorldUnload), so it needs
+	// no exact aim and works with USE already down while walking up. Same tests as the item below.
+	float maxlen_gun = 1000.0f;
+	CWeaponMagazined* pNearestGun = NULL;
 	for (u32 o_it=0; o_it<ISpatialResult.size(); o_it++)
 	{
 		ISpatial*		spatial_	= ISpatialResult[o_it];
@@ -204,7 +217,20 @@ void	CActor::PickupModeUpdate_COD	()
 			maxlen = len;
 			pNearestItem = pIItem;
 		};
+		if (maxlen_gun>len && !pIItem->object().getDestroy())
+		{
+			CWeaponMagazined* W = smart_cast<CWeaponMagazined*>(&pIItem->object());
+			CUsableScriptObject* U = smart_cast<CUsableScriptObject*>(&pIItem->object());
+			if (W && W->HasAmmoToUnload() && pIItem->Useful() && (!U || U->nonscript_usable()) &&
+				W->getVisible() && !Level().m_feel_deny.is_object_denied(W) &&
+				CanPickItem(frustum, Device.vCameraPosition, W))
+			{
+				maxlen_gun	= len;
+				pNearestGun	= W;
+			}
+		}
 	}
+	if (pNearestGun)	m_unload_candidate_id = pNearestGun->ID();
 
 	if(pNearestItem)
 	{
@@ -225,14 +251,8 @@ void	CActor::PickupModeUpdate_COD	()
 	}
 
 	HUD().GetUI()->UIMainIngameWnd->SetPickUpItem(pNearestItem);
-
-	if (pNearestItem && m_bPickupMode)
-	{
-		//подбирание объекта
-		Game().SendPickUpEvent(ID(), pNearestItem->object().ID());
-		
-		PickupModeOff();
-	}
+	if (pNearestItem)	m_pickup_nearest_id = pNearestItem->object().ID();
+	// taken when USE is let go (CActor::PickupOnRelease), not while it is held
 };
 
 void CActor::PickupInfoDraw(CObject* object)

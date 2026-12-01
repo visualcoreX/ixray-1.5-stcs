@@ -344,9 +344,8 @@ void CActor::IR_OnKeyboardPress(int cmd)
 		// On fire? USE beats the flames out instead of poking at the world -- Gunslinger takes the
 		// key over the same way. Only while actually burning, so normal use is untouched.
 		if (gwr_try_burn_use(this))	break;
-		// On a loaded gun lying in the world the press only arms a hold: held on -> it is unloaded into the
-		// inventory, let go early -> picked up as before (UpdateWorldUnload / EndWorldUnload).
-		if (TryStartWorldUnload())	break;
+		// The press does what USE does to the world -- talk, search, open, use -- but an item is taken only
+		// when the key is let go (PickupOnRelease), so a hold can unload a gun first (UpdateWorldUnload).
 		ActorUse();
 		break;
 	case kDROP:
@@ -536,7 +535,8 @@ void CActor::IR_OnKeyboardRelease(int cmd)
 	{
 		if (cmd == kUSE) 
 		{
-			EndWorldUnload();
+			if (m_bPickupMode && !m_world_unloaded)
+				PickupOnRelease();
 			PickupModeOff();
 		}
 
@@ -764,84 +764,76 @@ bool CActor::use_Holder				(CHolderCustom* holder)
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Unloading a gun that lies in the world: hold USE on it. A short press still picks it up, so the press on a world
-// gun is only remembered; what happens is decided by how long USE stays down (and whether the look stays on it).
-// An empty gun is treated the same -- a hold leaves it lying (nothing to unload), only a short press takes it.
+// USE and the things lying in the world. The press does what it always did to everything else; an item is taken
+// when the key is LET GO (PickupOnRelease). While it is held, the loaded gun nearest the look -- found over the
+// same area the pickup searches (PickupModeUpdate_COD), so it needs no exact aim and USE can already be down while
+// walking up -- is unloaded into the inventory once it has been that gun for a moment. A release after an unload
+// in the same hold takes nothing: the hold was for the unload. A release without one takes the item as before.
 // ---------------------------------------------------------------------------------------------------------------
-static const u32 WORLD_UNLOAD_HOLD_MS = 300;	// how long USE has to stay down on the gun
-
-bool CActor::TryStartWorldUnload()
-{
-	m_world_unload_id = u16(-1);
-	if (m_holder || !IsGameTypeSingle())
-		return false;
-	CGameObject* O = m_pObjectWeLookingAt;
-	if (!O || O->H_Parent())
-		return false;
-	CWeaponMagazined* W = smart_cast<CWeaponMagazined*>(O);
-	if (!W)
-		return false;	// not a magazine gun (knife, binoculars...): USE picks it up at once, as always
-	// the same tests PickupModeUpdate makes before it takes an item -- if a press could not pick it up, a hold
-	// must not empty it either
-	PIItem item = O->cast_inventory_item();
-	if (!item || !item->Useful() || !m_pUsableObject || !m_pUsableObject->nonscript_usable() ||
-		Level().m_feel_deny.is_object_denied(O))
-		return false;
-	m_world_unload_id		= O->ID();
-	m_world_unload_start	= Device.dwTimeGlobal;
-	return true;
-}
+static const u32 WORLD_UNLOAD_HOLD_MS = 300;	// how long USE has to stay down with the gun as the candidate
 
 void CActor::UpdateWorldUnload()
 {
-	if (m_world_unload_id == u16(-1))
-		return;
-	CGameObject* O = m_pObjectWeLookingAt;
-	if (!O || O->ID() != m_world_unload_id || O->H_Parent())
+	if (!m_bPickupMode || m_holder || !IsGameTypeSingle())
 	{
-		// looked away from it (or it was taken): USE is still down -- carry on as a plain held USE
 		m_world_unload_id = u16(-1);
-		PickupModeOn();
 		return;
 	}
-	if (Device.dwTimeGlobal < m_world_unload_start + WORLD_UNLOAD_HOLD_MS)
-		return;
-	m_world_unload_id = u16(-1);		// done: letting go of USE now does nothing more (an empty gun just stays)
-	CWeaponMagazined* W = smart_cast<CWeaponMagazined*>(O);
-	if (W && W->HasAmmoToUnload())
+	const u16 id = m_unload_candidate_id;
+	if (id != m_world_unload_id)
 	{
-		W->UnloadMagazineInto(this);
-		if (m_world_unload_snd._handle())
-			m_world_unload_snd.play(NULL, sm_2D);
+		// a new gun came nearest (or none is): the time starts over for it
+		m_world_unload_id		= id;
+		m_world_unload_start	= Device.dwTimeGlobal;
+		return;
 	}
+	if (id == u16(-1) || Device.dwTimeGlobal < m_world_unload_start + WORLD_UNLOAD_HOLD_MS)
+		return;
+	CWeaponMagazined* W = smart_cast<CWeaponMagazined*>(Level().Objects.net_Find(id));
+	if (!W || W->H_Parent() || W->getDestroy() || !W->HasAmmoToUnload())
+		return;
+	W->UnloadMagazineInto(this);
+	m_world_unloaded		= true;		// the release that ends this hold takes nothing
+	if (m_world_unload_snd._handle())
+		m_world_unload_snd.play(NULL, sm_2D);
+	// stays the timed one: emptied now it stops being the candidate, and the next loaded gun gets its own moment
 }
 
-void CActor::EndWorldUnload()
+void CActor::PickupOnRelease()
 {
-	if (m_world_unload_id == u16(-1))
+	if (!g_Alive() || m_holder || GameID() != eGameIDSingle)
 		return;
-	const u16 id = m_world_unload_id;
-	m_world_unload_id = u16(-1);
-	CGameObject* O = m_pObjectWeLookingAt;
-	if (!g_Alive() || !O || O->ID() != id || O->H_Parent())
+	// what the press used to take: the item under the crosshair first (PickupModeUpdate), else the nearest one in
+	// the area round the look (PickupModeUpdate_COD) -- one of them, not both
+	if (m_pObjectWeLookingAt && !m_pObjectWeLookingAt->H_Parent() &&
+		m_pObjectWeLookingAt->cast_inventory_item() &&
+		m_pObjectWeLookingAt->cast_inventory_item()->Useful() &&
+		m_pUsableObject && m_pUsableObject->nonscript_usable() &&
+		!Level().m_feel_deny.is_object_denied(m_pObjectWeLookingAt))
+	{
+		NET_Packet		P;
+		u_EventGen		(P, GE_OWNERSHIP_TAKE, ID());
+		P.w_u16			(m_pObjectWeLookingAt->ID());
+		u_EventSend		(P);
 		return;
-	// a short press: what ActorUse + PickupModeUpdate would have done with it
-	if (m_pUsableObject)
-		m_pUsableObject->use(this);
-	NET_Packet		P;
-	u_EventGen		(P, GE_OWNERSHIP_TAKE, ID());
-	P.w_u16			(id);
-	u_EventSend		(P);
+	}
+	CObject* O = (m_pickup_nearest_id != u16(-1)) ? Level().Objects.net_Find(m_pickup_nearest_id) : NULL;
+	if (O && !O->H_Parent() && !O->getDestroy())
+		Game().SendPickUpEvent(ID(), O->ID());
 }
 
 void CActor::ActorUse()
 {
 	//mstate_real = 0;
+	// Arms the pickup for the release (PickupOnRelease) and the hold for an unload. Everything below that does
+	// something else with the press -- leaves a vehicle, talks, searches, opens a box, drags, uses a usable
+	// object -- disarms it again, so letting go then does not also take an item lying nearby.
 	PickupModeOn();
 
 		
 	if (m_holder)
 	{
+		PickupModeOff();
 		CGameObject*	GO			= smart_cast<CGameObject*>(m_holder);
 		NET_Packet		P;
 		CGameObject::u_EventGen		(P, GEG_PLAYER_DETACH_HOLDER, ID());
@@ -855,10 +847,17 @@ void CActor::ActorUse()
 
 	
 
-	if(m_pUsableObject)m_pUsableObject->use(this);
+	if(m_pUsableObject)
+	{
+		m_pUsableObject->use(this);
+		// a usable thing that is not an item (a switch, a door...): the press was for it
+		if (!m_pObjectWeLookingAt || !m_pObjectWeLookingAt->cast_inventory_item())
+			PickupModeOff();
+	}
 	
 	if(m_pInvBoxWeLookingAt && m_pInvBoxWeLookingAt->nonscript_usable())
 	{
+		PickupModeOff();
 		CUIGameSP* pGameSP = smart_cast<CUIGameSP*>(HUD().GetUI()->UIGame());
 		if(pGameSP) pGameSP->StartCarBody(this, m_pInvBoxWeLookingAt );
 		return;
@@ -868,6 +867,7 @@ void CActor::ActorUse()
 	{
 		if(m_pPersonWeLookingAt)
 		{
+			PickupModeOff();
 			CEntityAlive* pEntityAliveWeLookingAt = 
 				smart_cast<CEntityAlive*>(m_pPersonWeLookingAt);
 
@@ -903,6 +903,7 @@ void CActor::ActorUse()
 			bool b_allow = !!pSettings->line_exist("ph_capture_visuals",object->cNameVisual());
 			if(b_allow && !character_physics_support()->movement()->PHCapture())
 			{
+				PickupModeOff();
 				character_physics_support()->movement()->PHCaptureObject( object, element );
 
 			}
@@ -912,6 +913,7 @@ void CActor::ActorUse()
 		{
 			if (object && smart_cast<CHolderCustom*>(object))
 			{
+				PickupModeOff();
 					NET_Packet		P;
 					CGameObject::u_EventGen		(P, GEG_PLAYER_ATTACH_HOLDER, ID());
 					P.w_u16						(object->ID());

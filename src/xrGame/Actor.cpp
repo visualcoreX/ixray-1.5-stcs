@@ -335,6 +335,9 @@ CActor::CActor() : CEntityAlive()
 	m_bPickupMode			= false;
 	m_world_unload_id		= u16(-1);
 	m_world_unload_start	= 0;
+	m_world_unloaded		= false;
+	m_unload_candidate_id	= u16(-1);
+	m_pickup_nearest_id		= u16(-1);
 
 	pStatGraph				= NULL;
 
@@ -2120,7 +2123,7 @@ void CActor::UpdateCL	()
 
 
 	if (g_Alive()) 
-		UpdateWorldUnload	();		// before the pickup: a USE held on a loaded world gun
+		UpdateWorldUnload	();		// a USE held near a loaded world gun
 	if (g_Alive()) 
 		PickupModeUpdate	();	
 
