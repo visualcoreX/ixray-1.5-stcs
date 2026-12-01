@@ -56,6 +56,10 @@
 #include "UI.h"
 #include "game_cl_single.h"			// g_SingleGameDifficulty (GS suicide visibility rule)
 
+// USE held this long is a hold: it unloads the loaded gun nearest the look, and its release takes nothing.
+// Let go sooner it is a press, and the release takes the item (UpdateWorldUnload, PickupOnRelease).
+static const u32 WORLD_UNLOAD_HOLD_MS = 300;
+
 // defined below; true while a weapon/eat/torch animation runs. allow_weapon_action = a reload or a
 // jam does not count (the caller is allowed to cut those short -- see gwr_weapon_action_interruptible)
 static bool gwr_actor_hud_busy(CActor* actor, bool allow_weapon_action = false);
@@ -535,7 +539,8 @@ void CActor::IR_OnKeyboardRelease(int cmd)
 	{
 		if (cmd == kUSE) 
 		{
-			if (m_bPickupMode && !m_world_unloaded)
+			// a short press takes the item; a hold was for an unload, whether one happened or not
+			if (m_bPickupMode && Device.dwTimeGlobal < m_use_press_time + WORLD_UNLOAD_HOLD_MS)
 				PickupOnRelease();
 			PickupModeOff();
 		}
@@ -767,11 +772,10 @@ bool CActor::use_Holder				(CHolderCustom* holder)
 // USE and the things lying in the world. The press does what it always did to everything else; an item is taken
 // when the key is LET GO (PickupOnRelease). While it is held, the loaded gun nearest the look -- found over the
 // same area the pickup searches (PickupModeUpdate_COD), so it needs no exact aim and USE can already be down while
-// walking up -- is unloaded into the inventory once it has been that gun for a moment. A release after an unload
-// in the same hold takes nothing: the hold was for the unload. A release without one takes the item as before.
+// walking up -- is unloaded into the inventory once it has been that gun for a moment. A release after USE was down
+// for WORLD_UNLOAD_HOLD_MS takes nothing, whether it unloaded something or not: a hold is for unloading, a press
+// for taking, and one never turns into the other.
 // ---------------------------------------------------------------------------------------------------------------
-static const u32 WORLD_UNLOAD_HOLD_MS = 300;	// how long USE has to stay down with the gun as the candidate
-
 void CActor::UpdateWorldUnload()
 {
 	if (!m_bPickupMode || m_holder || !IsGameTypeSingle())
@@ -793,7 +797,6 @@ void CActor::UpdateWorldUnload()
 	if (!W || W->H_Parent() || W->getDestroy() || !W->HasAmmoToUnload())
 		return;
 	W->UnloadMagazineInto(this);
-	m_world_unloaded		= true;		// the release that ends this hold takes nothing
 	if (m_world_unload_snd._handle())
 		m_world_unload_snd.play(NULL, sm_2D);
 	// stays the timed one: emptied now it stops being the candidate, and the next loaded gun gets its own moment

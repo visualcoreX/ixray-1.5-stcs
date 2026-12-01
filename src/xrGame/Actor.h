@@ -478,12 +478,12 @@ public:
 protected:
 	// USE picks things up when it is LET GO, not when it goes down, and while it is held the loaded gun nearest
 	// the look (the same area the pickup uses, no exact aim needed) is emptied into the inventory. A release
-	// after an unload in the same hold picks nothing up (ActorInput.cpp). m_bPickupMode = USE is held and armed.
+	// held that long takes nothing, unloaded or not (ActorInput.cpp). m_bPickupMode = USE is held and armed.
 	void					UpdateWorldUnload	();		// every frame while held: the candidate held on long enough -> unload
-	void					PickupOnRelease		();		// USE let go with nothing unloaded: take the item, as the press used to
+	void					PickupOnRelease		();		// USE let go after a short press: take the item, as the press used to
 	u16						m_world_unload_id;			// the loaded gun the hold is timing, u16(-1) = none
 	u32						m_world_unload_start;		// Device.dwTimeGlobal it became that
-	bool					m_world_unloaded;			// something was unloaded during this hold
+	u32						m_use_press_time;			// Device.dwTimeGlobal USE went down (PickupModeOn)
 	u16						m_unload_candidate_id;		// PickupModeUpdate_COD: the nearest loaded gun it could take
 	u16						m_pickup_nearest_id;		// PickupModeUpdate_COD: the nearest item it could take
 	ref_sound				m_world_unload_snd;			// feedback when it happens: [actor] world_unload_snd

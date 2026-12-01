@@ -71,7 +71,7 @@ void CActor::PickupModeOn()
 {
 	m_bPickupMode		= true;
 	m_world_unload_id	= u16(-1);
-	m_world_unloaded	= false;
+	m_use_press_time	= Device.dwTimeGlobal;
 }
 
 void CActor::PickupModeOff()

@@ -335,7 +335,7 @@ CActor::CActor() : CEntityAlive()
 	m_bPickupMode			= false;
 	m_world_unload_id		= u16(-1);
 	m_world_unload_start	= 0;
-	m_world_unloaded		= false;
+	m_use_press_time		= 0;
 	m_unload_candidate_id	= u16(-1);
 	m_pickup_nearest_id		= u16(-1);
 
