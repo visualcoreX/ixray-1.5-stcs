@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="st_world_unload_hint_title">
+		<text>Hint</text>
+	</string>
+	<string id="st_world_unload_hint">
+		<text>You can scavenge ammo from the guns on the ground without picking them up by holding $$ACTION_use$$.</text>
+	</string>
+</string_table>

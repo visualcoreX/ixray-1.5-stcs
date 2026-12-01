@@ -117,4 +117,7 @@
 	<!-- the "squad in position, waiting for your order" hint was shown once (sim_squad_generic.script) -->
 	<info_portion id="cs_squad_order_hint_shown"/>
 
+	<!-- the "hold USE to unload a gun on the ground" hint was shown once (ActorInput.cpp, PickupOnRelease) -->
+	<info_portion id="cs_world_unload_hint_shown"/>
+
 </game_information_portions>

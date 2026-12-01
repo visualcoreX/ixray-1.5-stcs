@@ -802,6 +802,23 @@ void CActor::UpdateWorldUnload()
 	// stays the timed one: emptied now it stops being the candidate, and the next loaded gun gets its own moment
 }
 
+// The first gun taken from the ground in a game shows a hint (game_tutorials.xml, world_unload_hint) that a hold
+// of USE unloads one where it lies. Once per game (the info portion goes into the save), and only when nothing else
+// is on screen -- a menu or another tutorial would take it over -- otherwise the next gun taken tries again.
+bool has_active_tutotial();
+void start_tutorial(LPCSTR name);
+static void show_world_unload_hint(CObject* taken)
+{
+	static const shared_str info = "cs_world_unload_hint_shown";
+	CActor* A = Actor();
+	if (!A || !smart_cast<CWeaponMagazined*>(taken) || smart_cast<CWeaponBinoculars*>(taken))
+		return;
+	if (A->HasInfo(info) || has_active_tutotial() || HUD().GetUI()->MainInputReceiver())
+		return;
+	A->TransferInfo(info, true);
+	start_tutorial("world_unload_hint");
+}
+
 void CActor::PickupOnRelease()
 {
 	if (!g_Alive() || m_holder || GameID() != eGameIDSingle)
@@ -818,11 +835,15 @@ void CActor::PickupOnRelease()
 		u_EventGen		(P, GE_OWNERSHIP_TAKE, ID());
 		P.w_u16			(m_pObjectWeLookingAt->ID());
 		u_EventSend		(P);
+		show_world_unload_hint(m_pObjectWeLookingAt);
 		return;
 	}
 	CObject* O = (m_pickup_nearest_id != u16(-1)) ? Level().Objects.net_Find(m_pickup_nearest_id) : NULL;
 	if (O && !O->H_Parent() && !O->getDestroy())
+	{
 		Game().SendPickUpEvent(ID(), O->ID());
+		show_world_unload_hint(O);
+	}
 }
 
 void CActor::ActorUse()

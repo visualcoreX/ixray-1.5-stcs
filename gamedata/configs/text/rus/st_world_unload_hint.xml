@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="windows-1251"?>
+<string_table>
+	<string id="st_world_unload_hint_title">
+		<text>Подсказка</text>
+	</string>
+	<string id="st_world_unload_hint">
+		<text>Вы можете разряжать лежащее на земле оружие, не подбирая его, удерживая кнопку $$ACTION_use$$.</text>
+	</string>
+</string_table>
