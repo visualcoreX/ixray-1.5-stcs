@@ -3742,8 +3742,13 @@ float CWeapon::AimSenseScale() const
 	extern float g_fov;
 	if (g_fov <= 0.f)				return 1.f;
 	const float cur = g_fov + (lens - g_fov) * ScopeFadeFactor();
+	// A magnification is a ratio of TANGENTS (Scope2DTotalZoom has the story), not of fovs: the plain
+	// cur/g_fov fell short of the power more the stronger the optic -- 1.53x of slowdown for a world zoomed
+	// 1.68x, 3.6x for 4.2x -- so the look through a fake 3D optic ran faster than the picture moved.
+	const float t_cur = tanf(deg2rad(cur) * 0.5f), t_base = tanf(deg2rad(g_fov) * 0.5f);
+	if (t_base <= EPS_S)			return 1.f;
 	// ...and the lens-off prism mode's eyepiece adds its own share on top of the world's (ScopePrismLensZoom)
-	return cur / g_fov / ScopePrismLensZoom();
+	return t_cur / t_base / ScopePrismLensZoom();
 }
 
 CUIWindow* CWeapon::ZoomTexture()
