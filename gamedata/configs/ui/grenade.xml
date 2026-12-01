@@ -1,11 +1,12 @@
 <?xml version='1.0' encoding="UTF-8"?>
 
 <w>
-	<progress x="467" y="338" width="91" height="92" sector_count="30" clockwise="0">
-		<front x="0" y="0" width="91" height="92">
+	<!-- 3/8 of the stock size (91 x 92), rounded to whole units, same centre: 512.5, 384 -->
+	<progress x="495" y="367" width="35" height="35" sector_count="30" clockwise="0">
+		<front x="0" y="0" width="35" height="35">
 			<texture>ui_hud_grenadetarget_e</texture>			
 		</front>
-		<back_ x="0" y="0" width="91" height="92">
+		<back_ x="0" y="0" width="35" height="35">
 			<texture>ui_hud_grenadetarget_d</texture>
 		</back_>
 	</progress>
