@@ -330,7 +330,7 @@ bones					= scope_kashtan
 ; x the glass share of the screen (2 x scope_nv_mask_radius = 0.8) = 2.8x, the real 1P78's power
 scope_lens_factor		= 3.5	; orig 2.0 (= 1.6x; GS min/max_lens_factor is 5)
 scope_hud_fov_aim		= 0.20	; GS 0.45
-zoom_mouse_sense_koef	= 0.5
+zoom_mouse_sense_koef	= 0.36	; ~1/2.8: the 3D lens shows it at 2.8x (fake 3D and 2D take the real power instead)
 aim_hud_offset_pos		= 0.002150,-0.005940,0.05	; orig 0.002500,-0.005800,0.05 (centred: tools/hud_aim_center.py)
 aim_hud_offset_rot		= 0.000000,0.000000,0.0
 aim_hud_offset_pos_16x9	= 0.002150,-0.005940,0.05	; orig 0.002500,-0.005800,0.05 (centred: tools/hud_aim_center.py)
@@ -2867,7 +2867,7 @@ aim_hud_offset_rot_16x9 = 0.000000,0.000000,0.0
 
 ;inertion_aim_origin_offset = 0.01
 ;inertion_aim_speed = 10 
-zoom_mouse_sense_koef	= 0.5
+zoom_mouse_sense_koef	= 0.36	; ~1/2.8: the 3D lens shows it at 2.8x (fake 3D and 2D take the real power instead)
 
 ; ==========================================================================
 ; saiga12 optics -- from GS shotguns/saiga12/scopes.ltx. bones / aim offsets / icon offsets are this
@@ -3097,7 +3097,7 @@ aim_hud_offset_rot_16x9 = 0.000000,0.000000,0.000000
 ;inertion_aim_origin_offset = 0.01
 ;inertion_aim_speed = 10 
 ; engine-only optic keys, copied from scope_kashtan_ak74m (GS does not ship them)
-zoom_mouse_sense_koef     = 0.5
+zoom_mouse_sense_koef     = 0.36	; ~1/2.8: the 3D lens shows it at 2.8x (fake 3D and 2D take the real power instead)
 scope_lens_factor         = 3.5	; orig 2.0 -- 2.8x, same as scope_kashtan_ak74m
 
 ; ==============================================================================
