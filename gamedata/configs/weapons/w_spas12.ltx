@@ -175,11 +175,12 @@ scope_zoom_factor       = 98
 ;�����
 snd_draw					= weapons\winchester1300\winchester1300_draw
 snd_holster					= weapons\winchester1300\winchester1300_hide
-snd_shoot					= weapons\protecta\protecta_shoot, -1.1
+;snd_shoot					= weapons\protecta\protecta_shoot, -1.1
 snd_empty					= weapons\glock17\glock17_dry
 snd_reload					= weapons\protecta\protecta_reload_start
 snd_reload_jammed			= weapons\protecta\protecta_revival
-snd_shoot_duplet			= weapons\protecta\protecta_shoot, -1.1
+;snd_shoot_duplet			= weapons\protecta\protecta_shoot, -1.1
+snd_shoot_duplet			= weapons\protecta\protecta_shoot_3p_01, -1.1
 
 snd_open_weapon            	= weapons\protecta\protecta_reload_start
 snd_add_cartridge			= weapons\protecta\protecta_reload_ammo
@@ -193,11 +194,30 @@ snd_anm_close_first_preloaded_final   = weapons\protecta\protecta_reload_last_en
 snd_anm_close_empty_final             = weapons\protecta\protecta_reload_last_end
 snd_anm_close_empty_preloaded_final   = weapons\protecta\protecta_reload_last_end
 
+;firing sounds (1st person)
+snd_shoot_1p          = weapons\protecta\protecta_shoot_1p_01, -0.9
+snd_shoot_1p1         = weapons\protecta\protecta_shoot_1p_02, -0.9
+snd_shoot_1p2         = weapons\protecta\protecta_shoot_1p_03, -0.9
+snd_shoot_1p3         = weapons\protecta\protecta_shoot_1p_04, -0.9
+
+snd_silncer_shot_1p          = weapons\protecta\protecta_shoot_sil_1p_01, -0.9
+snd_silncer_shot_1p1         = weapons\protecta\protecta_shoot_sil_1p_02, -0.9
+snd_silncer_shot_1p2         = weapons\protecta\protecta_shoot_sil_1p_03, -0.9
+snd_silncer_shot_1p3         = weapons\protecta\protecta_shoot_sil_1p_04, -0.9
+
+volume_snd_shoot_1p          = 125
+volume_snd_silncer_shot_1p   = 110
+
 ;firing sounds (3rd person)
-;snd_shoot          = weapons\toz34\toz34_shoot_3p_01, -0.9
-;snd_shoot1         = weapons\toz34\toz34_shoot_3p_02, -0.9
-;snd_shoot2         = weapons\toz34\toz34_shoot_3p_03, -0.9
-;snd_shoot3         = weapons\toz34\toz34_shoot_3p_04, -0.9
+snd_shoot          = weapons\protecta\protecta_shoot_3p_01, -0.9
+snd_shoot1         = weapons\protecta\protecta_shoot_3p_02, -0.9
+snd_shoot2         = weapons\protecta\protecta_shoot_3p_03, -0.9
+snd_shoot3         = weapons\protecta\protecta_shoot_3p_04, -0.9
+
+snd_silncer_shot          = weapons\protecta\protecta_shoot_sil_3p_01, -0.9
+snd_silncer_shot1         = weapons\protecta\protecta_shoot_sil_3p_02, -0.9
+snd_silncer_shot2         = weapons\protecta\protecta_shoot_sil_3p_03, -0.9
+snd_silncer_shot3         = weapons\protecta\protecta_shoot_sil_3p_04, -0.9
 
 snd_shoot_dist             = weapons\shared\gen_shotgun_shoot_dist_01, -1.1
 snd_shoot_dist1            = weapons\shared\gen_shotgun_shoot_dist_02, -1.1
@@ -205,24 +225,35 @@ snd_shoot_dist2            = weapons\shared\gen_shotgun_shoot_dist_03, -1.1
 snd_shoot_dist3            = weapons\shared\gen_shotgun_shoot_dist_04, -1.1
 
 volume_snd_shoot           = 150
+volume_snd_silncer_shot    = 125
 
 snd_shoot_blend_dist_start = 30
 snd_shoot_blend_dist_end   = 60
 
 ;indoor sounds
-snd_shoot_1p_indoor          = weapons\shared\gen_tail_indoor_large_1p_01
-snd_shoot_1p_indoor1         = weapons\shared\gen_tail_indoor_large_1p_02
-snd_shoot_1p_indoor2         = weapons\shared\gen_tail_indoor_large_1p_03
-snd_shoot_1p_indoor3         = weapons\shared\gen_tail_indoor_large_1p_04
-snd_shoot_indoor             = weapons\shared\gen_tail_indoor_large_3p_01
-snd_shoot_indoor1            = weapons\shared\gen_tail_indoor_large_3p_02
-snd_shoot_indoor2            = weapons\shared\gen_tail_indoor_large_3p_03
-snd_shoot_indoor3            = weapons\shared\gen_tail_indoor_large_3p_04
-volume_snd_shoot_indoor      = 100
-volume_snd_shoot_1p_indoor   = 125
-snd_indoor_fadeout_start     = 0.1
-snd_indoor_fadeout_end       = 0.5
-snd_indoor_fadeout_db        = 6
+snd_shoot_1p_indoor               = weapons\shared\gen_tail_indoor_large_1p_01
+snd_shoot_1p_indoor1              = weapons\shared\gen_tail_indoor_large_1p_02
+snd_shoot_1p_indoor2              = weapons\shared\gen_tail_indoor_large_1p_03
+snd_shoot_1p_indoor3              = weapons\shared\gen_tail_indoor_large_1p_04
+snd_shoot_indoor                  = weapons\shared\gen_tail_indoor_large_3p_01
+snd_shoot_indoor1                 = weapons\shared\gen_tail_indoor_large_3p_02
+snd_shoot_indoor2                 = weapons\shared\gen_tail_indoor_large_3p_03
+snd_shoot_indoor3                 = weapons\shared\gen_tail_indoor_large_3p_04
+snd_silncer_shot_1p_indoor        = weapons\shared\gen_tail_indoor_suppressed_1p_01
+snd_silncer_shot_1p_indoor1       = weapons\shared\gen_tail_indoor_suppressed_1p_02
+snd_silncer_shot_1p_indoor2       = weapons\shared\gen_tail_indoor_suppressed_1p_03
+snd_silncer_shot_1p_indoor3       = weapons\shared\gen_tail_indoor_suppressed_1p_04
+snd_silncer_shot_indoor           = weapons\shared\gen_tail_indoor_suppressed_3p_01
+snd_silncer_shot_indoor1          = weapons\shared\gen_tail_indoor_suppressed_3p_02
+snd_silncer_shot_indoor2          = weapons\shared\gen_tail_indoor_suppressed_3p_03
+snd_silncer_shot_indoor3          = weapons\shared\gen_tail_indoor_suppressed_3p_04
+volume_snd_shoot_indoor           = 75
+volume_snd_shoot_1p_indoor        = 75
+volume_snd_silncer_shot_indoor    = 60
+volume_snd_silncer_shot_1p_indoor = 60
+snd_indoor_fadeout_start          = 0.1
+snd_indoor_fadeout_end            = 0.5
+snd_indoor_fadeout_db             = 6
 
 ; ---- GS parity block (ported from GS shotguns/protecta/base.ltx) ----
 crosshair_inertion = 7.75
@@ -244,7 +275,7 @@ upgr_icon_height = 110
 
 ; SILENCER (rule 7): the base keeps snd_silncer_shot -- LoadSounds reads it at Load even at status 0, so
 ; the sound is ready before the barrel_silencer UPGRADE flips the status to 2.
-snd_silncer_shot        = weapons\protecta\protecta_shoot_silencer, -1.1
+;snd_silncer_shot        = weapons\protecta\protecta_shoot_silencer, -1.1
 silencer_light_color    = 0.6,0.5,0.3
 silencer_light_range    = 0.01
 silencer_light_var_color= 0.05
