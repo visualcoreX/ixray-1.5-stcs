@@ -1,0 +1,376 @@
+; Mag check (experimental): hold the reload key on a weapon listed below -> the hands play the jam inspect over
+; the weapon's own idle pose, and a block next to a bone of the weapon shows what is in it.
+; A tap of the key still reloads (on the release). `mag_check_reload` in the console re-reads this file.
+;
+; Elements (UI units of the 1024x768 screen, x is narrowed on wide screens so the icons keep their shape):
+;   <name>_src   = x, y, w, h     where it is on the texture, px
+;   <name>_pos   = x, y           relative to the anchor (the bone on screen + screen_offset)...
+;   <name>_align = center         ...of its centre, or of the middle of its left / right edge (left / right)
+;   <name>_px    = 0.5            drawn size = the src size times this (default: the profile's icon_px)...
+;   <name>_size  = w, h           ...or this size, whatever the src is
+;   <name>_color = r, g, b, a
+; Everything is multiplied by `scale`.
+
+[mag_check]
+enabled         = true
+hold_time       = 0.3           ; s the reload key has to be held for the check (a shorter press reloads)
+min_difficulty  = novice        ; novice / stalker / veteran / master: the check works from this one on...
+approx_difficulty = master      ; ...and from this one on shows the count roughly (a profile's `exact` keeps it exact):
+                                ; the magazine in quarters, the number short of full as ~4 for 4-5, ~6 for 6-7...
+debug           = false          ; log what the check does (and draw it mid-screen if the bone does not project)
+
+; weapon section, else its hud section = profile
+[mag_check_weapons]
+; AK
+wpn_ak74_hud                    = mc_ak
+wpn_ak74u_hud                   = mc_ak
+wpn_ak101_hud                   = mc_ak
+wpn_abakan_hud                  = mc_ak
+wpn_groza_nimble                = mc_groza_545             ; the Groza's hud, 5.45 in an AK magazine
+; STANAG
+wpn_lr300_hud                   = mc_lr300
+wpn_l85_hud                     = mc_lr300
+wpn_bozar                       = mc_lr300          ; the SVD's hud, .223
+; pistols
+wpn_apb_hud                     = mc_pm
+wpn_beretta_hud                 = mc_pistol
+wpn_colt1911_hud                = mc_pistol
+wpn_desert_eagle_hud            = mc_pistol
+wpn_desert_eagle_nimble_hud     = mc_pistol
+wpn_fiveseven_hud               = mc_pistol
+wpn_fort_hud                    = mc_pistol
+wpn_fort_snag_hud               = mc_pistol
+wpn_glock17_hud                 = mc_glock17
+wpn_grach_hud                   = mc_pistol
+wpn_gsh18_hud                   = mc_gsh18
+wpn_hpsa_hud                    = mc_pistol
+wpn_pb_hud                      = mc_pm
+wpn_pm_hud                      = mc_pm
+wpn_pmm_hud                     = mc_pmm
+wpn_sig220_hud                  = mc_pistol
+wpn_sig220_nimble_hud           = mc_pistol
+wpn_sr1m_hud                    = mc_gsh18
+wpn_stechkin_hud                = mc_pm
+wpn_tt33_hud                    = mc_pistol
+wpn_usp_hud                     = mc_pistol
+wpn_usp_nimble_hud              = mc_pistol
+wpn_walther_hud                 = mc_p99
+; SMG
+wpn_mp5_hud                     = mc_mp5
+wpn_mp5sd_hud                   = mc_mp5
+wpn_ump45_hud                   = mc_ump45          ; mp5_nimble too
+wpn_p90_hud                     = mc_p90
+wpn_bizon_hud                   = mc_bizon
+; rifles
+wpn_svd_hud                     = mc_svd
+wpn_svu_hud                     = mc_svu
+wpn_vintorez_hud                = mc_vintorez
+wpn_val_hud                     = mc_val
+wpn_groza_hud                   = mc_groza
+wpn_fn2000_hud                  = mc_g36
+wpn_g36_hud                     = mc_g36
+wpn_sig550_hud                  = mc_g36
+wpn_sig552_hud                  = mc_g36
+wpn_pkm_hud                     = mc_pkm
+wpn_pkm_nimble_hud              = mc_pkm
+wpn_gauss_hud                   = mc_gauss
+wpn_saiga12_hud                 = mc_saiga12
+; loaded a round at a time
+wpn_winchester1300_hud          = mc_shotgun
+wpn_wincheaster1300_trapper_hud = mc_shotgun
+wpn_spas12_hud                  = mc_protecta        ; protecta_nimble too
+wpn_toz34_hud                   = mc_doublebarrel
+wpn_bm16_hud                    = mc_doublebarrel
+
+; ammo section = x, y, w, h of its icon on the profile's texture; `default` for any other
+[mag_check_ammo]
+default                 = 4, 259, 9, 39
+ammo_5.45x39_fmj        = 4, 259, 9, 39
+ammo_5.45x39_ap         = 68, 259, 9, 39
+ammo_5.56x45_ss190      = 133, 259, 9, 42
+ammo_5.56x45_ap         = 197, 259, 9, 42
+ammo_223_fmj            = 133, 259, 9, 42
+ammo_9x39_pab9          = 260, 259, 11, 45
+ammo_9x39_sp5           = 260, 259, 11, 45
+ammo_9x39_ap            = 324, 259, 11, 45
+ammo_7.62x54_7h1        = 387, 258, 10, 46
+ammo_7.62x54_7h14       = 387, 386, 10, 46
+ammo_7.62x54_ap         = 451, 258, 10, 46
+ammo_pkm_100            = 387, 258, 10, 46
+ammo_11.43x23_fmj       = 4, 325, 17, 37
+ammo_11.43x23_hydro     = 68, 325, 17, 37
+ammo_50ae               = 4, 325, 17, 37
+ammo_5.7x28             = 132, 323, 9, 39
+ammo_9x18_fmj           = 259, 323, 16, 39
+ammo_9x18_pmm           = 323, 323, 16, 39
+ammo_9x18_pbp           = 323, 323, 16, 39
+ammo_9x21_sp10          = 259, 323, 16, 39
+ammo_9x19_fmj           = 387, 323, 15, 41
+ammo_9x19_pbp           = 451, 323, 15, 41
+ammo_762x25mm_tt        = 387, 323, 15, 41
+ammo_7.62x39_fmj        = 4, 387, 11, 45
+ammo_12x70_buck         = 148, 386, 24, 59
+ammo_12x76_zhekan       = 212, 386, 24, 59
+ammo_12x76_zhekan_heli  = 212, 386, 24, 59
+ammo_12x76_dart         = 276, 386, 24, 59
+ammo_gauss              = 325, 387, 14, 40
+ammo_gauss_cardan       = 325, 387, 14, 40
+
+; ---------------------------------------------------------------------------------------------------------
+; base profiles: what the block looks like
+; ---------------------------------------------------------------------------------------------------------
+
+[mc_base]
+hands_anim      = anm_fakeshoot     ; the hands' motion: the jam inspect...
+hands_state     = _jammed           ; ...its jammed variant...
+item_anim       = idle              ; ...over the weapon's current idle (own: the motion's own weapon part)
+hands_sound     =                   ; a sound alias of the weapon to play with it (sndBore), none here
+anim_speed      = 0.80              ; ...played this many times as fast (camera anm too): 0.75 = 25% slower
+texture         = ui\ui_mag_check
+ammo_icons      = mag_check_ammo
+scale           = 1.2
+icon_px         = 0.5               ; UI units per texture px of the icons
+fade_in         = 0.2               ; s, from the start of the motion (+ show_delay)
+fade_out        = 0.3               ; s, ending at the end of the motion (- hide_early)
+show_delay      = 0.1
+hide_early      = 0.1
+bone            = bolt, eject, wpn_body, body   ; the first one the hud model has that is not parked at the eye
+bone_offset     = 0, 0, 0           ; m, in the bone's space
+screen_offset   = 16, -16;-34            ; UI units, after the projection
+follow_bone     = true              ; false: the block stays where the bone was when the check started
+back_src        = 4, 452, 58, 57    ; the soft shadow behind the icons...
+back_pad        = 16, 12             ; ...sized to them plus this on each side
+back_color      = 255, 255, 255, 200
+
+; a magazine that empties with the rounds (left of the anchor) + the next rounds' types (right of it)
+[mc_mag]:mc_base
+mode            = mag
+mag_fill_pos    = -1, 0
+mag_fill_align  = right
+mag_fill_color  = 230, 225, 205, 230
+mag_outline_pos = -1, 0
+mag_outline_align = right
+mag_empty_from  = top               ; the side the fill goes from as it empties: top / bottom / left / right
+;mag_fill_range = 0, 60             ; px of mag_fill_src along that axis (from its top / left): full .. empty
+ammo_pos        = 3, 3              ; the next round (the chamber's)...
+ammo_align      = left
+ammo_count      = 3                 ; ...and the ones after it, in a row to the right
+ammo_gap        = 2
+ammo_empty_color= 255, 255, 255, 90 ; the type that will be loaded, when the magazine is empty
+
+; loaded a round at a time: the count (chamber included) and, right of it, the first rounds in the order they go
+[mc_count]:mc_base
+mode            = count
+font            = letterica25       ; graffiti19/22/32/50, letterica16/18/25, arial_14, medium
+count_height    = 22                ; UI units of the font's line (the digits are a bit shorter); 0 = the font's own
+count_pos       = -1, 0
+count_align     = right
+count_color     = 230, 225, 205, 255
+shell_pos       = 3, 0              ; the chamber's round (its left edge); the next ones to the right of it
+shell_align     = left
+shell_px        = 0.27
+shell_gap       = 2
+shell_count     = 3
+
+; ---------------------------------------------------------------------------------------------------------
+; magazines: fill and outline cut to the same rect, so they line up
+; ---------------------------------------------------------------------------------------------------------
+
+[mc_ak]:mc_mag
+bone            = bolt
+bone_offset     = 0, 0, 0.02
+screen_offset   = 32, -16
+mag_fill_src    = 23, 1, 38, 60
+mag_outline_src = 87, 1, 38, 60
+ammo_px         = 0.55
+
+[mc_lr300]:mc_mag
+bone            = bolt
+bone_offset     = 0, 0, 0.02
+screen_offset   = 32, -16
+mag_fill_src    = 160, 1, 29, 60
+mag_outline_src = 224, 1, 29, 60
+
+[mc_pistol]:mc_mag
+bone            = wpn_body
+bone_offset     = -0.01, 0.105, 0.22
+screen_offset   = 0, -24
+mag_fill_src    = 291, 2, 25, 59
+mag_outline_src = 355, 2, 25, 59
+
+[mc_glock17]:mc_mag
+bone            = wpn_body
+bone_offset     = -0.01, 0.105, 0.24
+screen_offset   = 24, -24
+mag_fill_src    = 291, 2, 25, 59
+mag_outline_src = 355, 2, 25, 59
+
+[mc_p99]:mc_mag
+bone            = wpn_body
+bone_offset     = -0.01, 0.11, 0.21
+screen_offset   = 0, -24
+mag_fill_src    = 291, 2, 25, 59
+mag_outline_src = 355, 2, 25, 59
+
+[mc_pm]:mc_mag
+exact           = true              ; the magazine has witness holes: the exact count at any difficulty
+hands_anim      = anm_bore          ; the pistol's own magazine check...
+hands_state     =                   ; ...in the state the pistol is in (anm_bore_empty and so on)...
+item_anim       = own               ; ...with its own pistol motion (idle: the weapon stays in its idle)...
+hands_sound     = sndBore           ; ...and its sound (snd_bore)
+anim_speed      = 1.0               ; as made, so the sound keeps in step
+show_delay      = 0.6
+hide_early      = 0.6
+bone            = mag
+bone_offset     = 0, 0, 0.0225
+screen_offset   = -16, -32
+mag_fill_src    = 291, 2, 25, 59
+mag_outline_src = 355, 2, 25, 59
+
+[mc_pmm]:mc_pm
+exact           = false
+
+[mc_gsh18]:mc_mag
+exact           = true              ; the magazine has witness holes: the exact count at any difficulty
+hands_anim      = anm_bore          ; the pistol's own magazine check...
+hands_state     =                   ; ...in the state the pistol is in (anm_bore_empty and so on)...
+item_anim       = own               ; ...with its own pistol motion (idle: the weapon stays in its idle)...
+hands_sound     = sndBore           ; ...and its sound (snd_bore)
+anim_speed      = 1.0               ; as made, so the sound keeps in step
+show_delay      = 0.6
+hide_early      = 0.6
+bone            = mag
+bone_offset     = 0, 0, 0.0125
+screen_offset   = -16, -32
+mag_fill_src    = 291, 2, 25, 59
+mag_outline_src = 355, 2, 25, 59
+
+[mc_mp5]:mc_mag
+bone            = ejector
+bone_offset     = 0, -0.015, 0
+screen_offset   = 16, -32
+mag_fill_src    = 414, 2, 30, 60
+mag_outline_src = 478, 2, 30, 60
+
+[mc_ump45]:mc_mag
+bone            = wpn_body
+bone_offset     = 0, -0.01, 0.01
+screen_offset   = 32, -32
+mag_fill_src    = 36, 65, 25, 60
+mag_outline_src = 100, 65, 25, 60
+
+[mc_p90]:mc_mag
+bone            = mag
+bone_offset     = 0, 0, 0.075
+screen_offset   = -16, -16
+mag_fill_pos    = -1, 3
+mag_outline_pos = -1, 3
+mag_fill_src    = 130, 89, 60, 14
+mag_outline_src = 194, 89, 60, 14
+mag_empty_from  = left
+
+[mc_bizon]:mc_mag
+bone            = bolt
+bone_offset     = 0, 0, -0.02
+screen_offset   = 32, -16
+mag_fill_pos    = -1, 3
+mag_outline_pos = -1, 3
+mag_fill_src    = 258, 85, 61, 18
+mag_outline_src = 322, 85, 61, 18
+mag_empty_from  = left
+
+[mc_svd]:mc_mag
+bone            = wpn_body
+bone_offset     = 0, 0, 0.05
+screen_offset   = 24, -32
+mag_fill_src    = 399, 66, 46, 58
+mag_outline_src = 463, 66, 46, 58
+
+[mc_svu]:mc_mag
+bone            = wpn_body
+bone_offset     = 0, 0, -0.1
+screen_offset   = 24, -32
+mag_fill_src    = 399, 66, 46, 58
+mag_outline_src = 463, 66, 46, 58
+
+[mc_vintorez]:mc_mag
+bone            = bolt
+bone_offset     = 0, -0.01, 0.065
+screen_offset   = 32, -16
+mag_fill_src    = 15, 130, 46, 59
+mag_outline_src = 79, 130, 46, 59
+
+[mc_val]:mc_mag
+mag_fill_src    = 152, 130, 37, 60
+mag_outline_src = 216, 130, 37, 60
+
+[mc_saiga12]:mc_mag
+bone            = bolt
+bone_offset     = 0, 0, 0.02
+screen_offset   = 32, -16
+mag_fill_pos    = -1, 1
+mag_outline_pos = -1, 1
+mag_fill_src    = 272, 131, 44, 57
+mag_outline_src = 336, 131, 44, 57
+ammo_px         = 0.35               ; the shells are drawn bigger than the rounds
+
+[mc_groza]:mc_mag
+bone            = bolt
+bone_offset     = 0.01, 0.015, 0.1
+screen_offset   = 16, -16
+mag_fill_src    = 410, 130, 35, 60
+mag_outline_src = 474, 130, 35, 60
+
+[mc_groza_545]:mc_mag
+bone            = bolt
+bone_offset     = 0.01, 0.015, 0.1
+screen_offset   = 16, -16
+mag_fill_src    = 23, 1, 38, 60
+mag_outline_src = 87, 1, 38, 60
+ammo_px         = 0.55
+
+[mc_gauss]:mc_mag
+mag_fill_src    = 257, 194, 62, 49
+mag_outline_src = 321, 194, 62, 49
+
+[mc_g36]:mc_mag
+bone            = wpn_body
+bone_offset     = 0, 0.08, 0.02
+screen_offset   = 32, -16
+mag_fill_src    = 414, 194, 31, 59
+mag_outline_src = 478, 194, 31, 59
+
+[mc_sig550]:mc_mag
+bone            = wpn_body
+bone_offset     = 0, 0.08, 0.03
+screen_offset   = 24, -16
+mag_fill_src    = 414, 194, 31, 59
+mag_outline_src = 478, 194, 31, 59
+
+[mc_pkm]:mc_mag
+bone            = wpn_body
+bone_offset     = 0.05, -0.005, 0.065
+screen_offset   = 32, 0
+mag_fill_src    = 6, 192, 114, 63   ; two cells wide
+mag_outline_src = 134, 192, 114, 63
+
+[mc_shotgun]:mc_count
+scale           = 1.3
+bone            = wpn_body
+bone_offset     = 0, 0.055, 0.315
+screen_offset   = 32, -16
+
+[mc_protecta]:mc_count
+scale           = 1.3
+bone            = wpn_body
+bone_offset     = 0.03, 0.05, 0.165
+screen_offset   = 8, -16
+
+[mc_doublebarrel]:mc_count
+scale           = 1.3
+hands_anim      = anm_fakeshoot     ; the "_<shells>" is added by the code: anm_fakeshoot_jammed_2 over anm_idle_2
+hands_state     = _jammed
+item_anim       = idle
+bone            = fix
+bone_offset     = -0.005, -0.01, 0.05
+screen_offset   = 0, -16
