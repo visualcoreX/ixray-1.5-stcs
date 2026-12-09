@@ -293,6 +293,9 @@ public:
 	virtual	void				UpdateXForm			()						= 0;
 
 	u32							PlayHUDMotion		(const shared_str& M, BOOL bMixIn, CHudItem*  W, u32 state);
+	// The alias PlayHUDMotion settles on for M (fire-mode mark, state token, _noscope), without playing it.
+	// force_tok: take this state token ("_jammed") instead of the one the weapon's state would pick.
+	void						ResolveHUDMotion	(const shared_str& M, shared_str& out, LPCSTR force_tok = nullptr);
 	u32							PlayHUDMotion_noCB	(const shared_str& M, BOOL bMixIn);
 	// read-and-clear the one-shot blend-in override for the next HUD motion (see m_fNextBlendAccrue)
 	float						ConsumeNextBlendAccrue()	{ float v = m_fNextBlendAccrue; m_fNextBlendAccrue = 0.f; return v; }

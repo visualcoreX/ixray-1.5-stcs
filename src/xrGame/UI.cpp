@@ -14,6 +14,7 @@
 #include "ui/UIPdaWnd.h"
 #include "UIGameCustom.h"
 #include "Weapon.h"
+#include "ui/UIMagCheck.h"
 
 extern bool gwr_pda_screen_active();		// ui\UIPdaWnd.cpp
 
@@ -131,6 +132,9 @@ bool CUI::Render()
 				if(itm && itm->render_item_ui_query())
 					itm->render_item_ui();
 			}
+
+			// the mag check's block next to the weapon -- shown whatever the indicators are set to
+			mag_check::Draw();
 
 			// ...and the goggles over the scope picture (lifted out of the statics pass above)
 			if (nv_mask_wnd)

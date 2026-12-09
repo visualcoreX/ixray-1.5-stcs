@@ -61,6 +61,7 @@
 
 #include "hudmanager.h"
 #include "player_hud.h"
+#include "ui/UIMagCheck.h"
 
 string_path		g_last_saved_game;
 
@@ -192,6 +193,13 @@ public:
 		default:	g_player_hud->fire_ray_dump();		break;
 		}
 	}
+};
+
+// configs\ui\mag_check.ltx read again, for tuning the mag check's layout in game
+class CCC_MagCheckReload : public IConsole_Command {
+public:
+				CCC_MagCheckReload(LPCSTR N) : IConsole_Command(N)	{ bEmptyArgsHandled = true; };
+	virtual void	Execute	(LPCSTR args)	{ mag_check::Reload(); }
 };
 
 class CCC_MemStats : public IConsole_Command
@@ -2748,6 +2756,7 @@ CMD4(CCC_Integer,			"hit_anims_tune",						&tune_hit_anims,		0, 1);
 	CMD4(CCC_Float,			"hud_fire_zero_dist",		&g_hud_fire_zero_dist,		0.f, 50.f);
 	CMD4(CCC_Float,			"hud_fire_slide_time",		&g_hud_fire_slide_time,		0.f, 1.f);
 	CMD4(CCC_Float,			"hud_crosshair_sway",		&g_hud_crosshair_sway,		0.f, 1.f);
+	CMD1(CCC_MagCheckReload,	"mag_check_reload");
 	CMD2(CCC_HudFireRay,		"hud_fire_ray_dump",		0);
 	CMD2(CCC_HudFireRay,		"hud_fire_ray_resample",	1);
 	CMD2(CCC_HudFireRay,		"hud_fire_ray_bake",		2);

@@ -70,6 +70,23 @@ player_hud_motion* player_hud_motion_container::find_motion(const shared_str& na
 	return NULL;
 }
 
+player_hud_motion* player_hud_motion_container::combine(const shared_str& alias, const shared_str& hands_alias, const shared_str& item_alias, float speed)
+{
+	if (player_hud_motion* have = find_motion(alias))	{ have->m_speed = speed; return have; }
+	player_hud_motion* h	= find_motion(hands_alias);
+	player_hud_motion* i	= find_motion(item_alias);
+	if (!h || !i || h->m_animations.empty())			return NULL;
+
+	player_hud_motion pm;
+	pm.m_alias_name			= alias;
+	pm.m_base_name			= h->m_base_name;
+	pm.m_additional_name	= i->m_additional_name;		// a one-token alias names the item motion the same as the hands'
+	pm.m_animations			= h->m_animations;
+	pm.m_speed				= speed;
+	m_anims.push_back		(pm);						// moves the vector: h and i are not used after this
+	return					&m_anims.back();
+}
+
 void player_hud_motion_container::load(IKinematicsAnimated* model, const shared_str& sect)
 {
 	CInifile::Sect& _sect		= pSettings->r_section(sect);
@@ -445,6 +462,7 @@ u32 attachable_hud_item::anim_play(const shared_str& anm_name_b, BOOL bMixIn, co
 	R_ASSERT2				(anm, make_string("model [%s] has no motion alias defined [%s]", m_sect_name.c_str(), anim_name_r).c_str());
 	R_ASSERT2				(anm->m_animations.size(), make_string("model [%s] has no motion defined in motion_alias [%s]", pSettings->r_string(m_sect_name, "item_visual"), anim_name_r).c_str());
 	
+	speed					*= anm->m_speed;
 	rnd_idx					= (u8)Random.randI(anm->m_animations.size()) ;
 	const motion_descr& M	= anm->m_animations[ rnd_idx ];
 
@@ -591,6 +609,7 @@ u32 attachable_hud_item::anim_play(const shared_str& anm_name_b, BOOL bMixIn, co
 				e->SetHudAffect				(false);
 				e->SetCyclic				(false);
 				e->Start					(anm_name);
+				if (anm->m_speed != 1.f)	e->SetSpeed(anm->m_speed);	// the camera keeps up with a slowed motion
 				if(has_from)
 					e->SetBlendFrom			(from_offset, 0.15f);	// smooth take-over, no snap
 				current_actor->Cameras().AddCamEffector(e);
@@ -976,7 +995,7 @@ u32 player_hud::motion_length(const shared_str& anim_name, const shared_str& hud
 	R_ASSERT2						(pm, 
 		make_string	("hudItem model [%s] has no motion with alias [%s]", hud_name.c_str(), anim_name.c_str() ).c_str() 
 		);
-	return motion_length			(pm->m_animations[0].mid, md, speed);
+	return motion_length			(pm->m_animations[0].mid, md, speed * pm->m_speed);
 }
 
 u32 player_hud::motion_length(const MotionID& M, const CMotionDef*& md, float speed)

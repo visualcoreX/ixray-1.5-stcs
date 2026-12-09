@@ -901,6 +901,63 @@ u32 CHudItem::PlayHUDMotion(const shared_str& M, BOOL bMixIn, CHudItem*  W, u32 
 		return 0;
 	}
 
+	shared_str playM;
+	ResolveHUDMotion	(M, playM);
+
+	// GS PlaySoundByAnimName: a hud section may give ANY animation its own sound under the key
+	// `snd_<alias>` (e.g. snd_anm_changefiremode_from_1_to_a = the gauss MUI powering up). The sounds are
+	// pre-loaded by name in CWeaponMagazined::Load, so this is just a lookup; weapons without such keys
+	// are untouched. The shotgun's per-reload-phase sounds use the same spelling.
+	{
+		string_path skey;	strconcat(sizeof(skey), skey, "snd_", playM.c_str());
+		if (m_sounds.FindSoundItem(skey, false))
+			PlaySound(skey, object().Position());
+	}
+
+	u32 anim_time					= PlayHUDMotion_noCB(playM, bMixIn);
+	if (anim_time>0)
+	{
+		m_bStopAtEndAnimIsRunning = true;
+		m_dwMotionStartTm			= Device.dwTimeGlobal;
+		m_dwMotionCurrTm			= m_dwMotionStartTm;
+		m_dwMotionEndTm				= m_dwMotionStartTm + anim_time;
+		// GS lock_time (WeaponAdditionalBuffer.pas MakeLockByConfigParam): a config `lock_time_<anim>`
+		// in the hud section ends the action state on that timer instead of the full motion length, so
+		// the dead tail is skipped and the next anim blends in early (like GS's PlayCustomAnim). Opt-in
+		// per anim -- absent key = unchanged (full length). Tries the resolved name (jammed/empty may
+		// differ) then the base alias. Shorten-only, so a stray value can't stall a state longer than
+		// the motion. This works for ANY action animation the config author keys, EXCEPT the aim/sprint
+		// transitions which own dedicated timers (m_dwAimTransitionEndTm / m_dwSprintExitEndTm read the
+		// same lock_time keys) -- shortening their state end here would race those handoffs.
+		float lt = -1.f;
+		if (0 != strncmp(M.c_str(), "anm_idle_aim", 12) && 0 != strncmp(M.c_str(), "anm_idle_sprint", 15))
+		{
+			string128 key;
+			xr_sprintf(key, "lock_time_%s", playM.c_str());
+			lt = READ_IF_EXISTS(pSettings, r_float, HudSection(), key, -1.f);
+			if (lt < 0.f && playM != M)
+			{
+				xr_sprintf(key, "lock_time_%s", M.c_str());
+				lt = READ_IF_EXISTS(pSettings, r_float, HudSection(), key, -1.f);
+			}
+		}
+		if (lt >= 0.f)
+		{
+			u32 lock_end = m_dwMotionStartTm + u32(lt * 1000.f);
+			if (lock_end < m_dwMotionEndTm)	m_dwMotionEndTm = lock_end;
+		}
+		m_startedMotionState		= state;
+		StartActionDof			(playM.c_str());	// needs the timings above, so it goes last
+	} else {
+		m_bStopAtEndAnimIsRunning = false;
+	}
+	ArmPPE					(playM);	// ppe keyed to THIS alias, if the hud section asks for one
+	TryPlayDetectorCompanion(playM);	// mirror this action on an out companion detector
+	return anim_time;
+}
+
+void CHudItem::ResolveHUDMotion(const shared_str& M, shared_str& out, LPCSTR force_tok)
+{
 	// GS name order (ModifierStd): base + firemode mark + weapon-state token, e.g.
 	// anm_idle -> anm_idle_auto -> anm_idle_auto_jammed, anm_fakeshoot -> anm_fakeshoot_auto_jammed.
 	// Resolve BOTH in one pass over a candidate list. Doing it in two existence-gated steps (mark,
@@ -912,7 +969,8 @@ u32 CHudItem::PlayHUDMotion(const shared_str& M, BOOL bMixIn, CHudItem*  W, u32 
 	// empty, but with no spent shell in the chamber). There the _first take is tried, and the _empty one
 	// (st_alt) is what it falls back to.
 	LPCSTR st_tok = nullptr, st_alt = nullptr;
-	if		(NeedJammedAnim())	st_tok = "_jammed";
+	if		(force_tok)			st_tok = force_tok;
+	else if	(NeedJammedAnim())	st_tok = "_jammed";
 	else if	(NeedEmptyAnim())
 	{
 		if (NeedFirstAnim())	{ st_tok = "_first"; st_alt = "_empty"; }
@@ -964,56 +1022,7 @@ u32 CHudItem::PlayHUDMotion(const shared_str& M, BOOL bMixIn, CHudItem*  W, u32 
 		strconcat(sizeof(cand), cand, playM.c_str(), "_noscope");
 		if (isHUDAnimationExist(cand))	playM = cand;
 	}
-	// GS PlaySoundByAnimName: a hud section may give ANY animation its own sound under the key
-	// `snd_<alias>` (e.g. snd_anm_changefiremode_from_1_to_a = the gauss MUI powering up). The sounds are
-	// pre-loaded by name in CWeaponMagazined::Load, so this is just a lookup; weapons without such keys
-	// are untouched. The shotgun's per-reload-phase sounds use the same spelling.
-	{
-		string_path skey;	strconcat(sizeof(skey), skey, "snd_", playM.c_str());
-		if (m_sounds.FindSoundItem(skey, false))
-			PlaySound(skey, object().Position());
-	}
-
-	u32 anim_time					= PlayHUDMotion_noCB(playM, bMixIn);
-	if (anim_time>0)
-	{
-		m_bStopAtEndAnimIsRunning = true;
-		m_dwMotionStartTm			= Device.dwTimeGlobal;
-		m_dwMotionCurrTm			= m_dwMotionStartTm;
-		m_dwMotionEndTm				= m_dwMotionStartTm + anim_time;
-		// GS lock_time (WeaponAdditionalBuffer.pas MakeLockByConfigParam): a config `lock_time_<anim>`
-		// in the hud section ends the action state on that timer instead of the full motion length, so
-		// the dead tail is skipped and the next anim blends in early (like GS's PlayCustomAnim). Opt-in
-		// per anim -- absent key = unchanged (full length). Tries the resolved name (jammed/empty may
-		// differ) then the base alias. Shorten-only, so a stray value can't stall a state longer than
-		// the motion. This works for ANY action animation the config author keys, EXCEPT the aim/sprint
-		// transitions which own dedicated timers (m_dwAimTransitionEndTm / m_dwSprintExitEndTm read the
-		// same lock_time keys) -- shortening their state end here would race those handoffs.
-		float lt = -1.f;
-		if (0 != strncmp(M.c_str(), "anm_idle_aim", 12) && 0 != strncmp(M.c_str(), "anm_idle_sprint", 15))
-		{
-			string128 key;
-			xr_sprintf(key, "lock_time_%s", playM.c_str());
-			lt = READ_IF_EXISTS(pSettings, r_float, HudSection(), key, -1.f);
-			if (lt < 0.f && playM != M)
-			{
-				xr_sprintf(key, "lock_time_%s", M.c_str());
-				lt = READ_IF_EXISTS(pSettings, r_float, HudSection(), key, -1.f);
-			}
-		}
-		if (lt >= 0.f)
-		{
-			u32 lock_end = m_dwMotionStartTm + u32(lt * 1000.f);
-			if (lock_end < m_dwMotionEndTm)	m_dwMotionEndTm = lock_end;
-		}
-		m_startedMotionState		= state;
-		StartActionDof			(playM.c_str());	// needs the timings above, so it goes last
-	} else {
-		m_bStopAtEndAnimIsRunning = false;
-	}
-	ArmPPE					(playM);	// ppe keyed to THIS alias, if the hud section asks for one
-	TryPlayDetectorCompanion(playM);	// mirror this action on an out companion detector
-	return anim_time;
+	out = playM;
 }
 
 // GS ReadActionDOFVector / ReadActionDOFSpeed_In. The animation that just started pulls the focus

@@ -24,12 +24,17 @@ struct player_hud_motion
 	shared_str				m_base_name;
 	shared_str				m_additional_name;
 	xr_vector<motion_descr>	m_animations;
+	float					m_speed = 1.f;		// times the motion's own speed (hands, item and camera anm); combine() sets it
 };
 
 struct player_hud_motion_container
 {
 	xr_vector<player_hud_motion>	m_anims;
 	player_hud_motion*				find_motion(const shared_str& name);
+	// A motion made at run time: the hands play what hands_alias plays, the item plays what item_alias
+	// gives the item (the weapon mag check: the jam inspect's hands over the idle's weapon pose). Made once
+	// under `alias`, then found like any other. NULL when either alias is missing.
+	player_hud_motion*				combine(const shared_str& alias, const shared_str& hands_alias, const shared_str& item_alias, float speed = 1.f);
 	void		load				(IKinematicsAnimated* model, const shared_str& sect);
 };
 

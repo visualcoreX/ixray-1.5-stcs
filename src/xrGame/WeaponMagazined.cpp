@@ -23,6 +23,7 @@ extern int  g_pda_dbg;						// ui\UIPdaWnd.cpp
 #include "ui/UIXmlInit.h"
 #include "ui/UIStatic.h"
 #include "player_hud.h"
+#include "ui/UIMagCheck.h"
 #include "CustomDetector.h"
 #include "Actor_Flags.h"
 #include "entity_alive.h"
@@ -78,6 +79,10 @@ CWeaponMagazined::CWeaponMagazined(ESoundTypes eSoundType) : CWeapon()
 	m_bDryFirePending			= false;
 	m_bDryFirePlaying			= false;
 	m_bLightMisfirePlaying		= false;
+	m_dwMagCheckKeyTm			= 0;
+	m_bMagCheckPlaying			= false;
+	m_dwMagCheckStartTm			= 0;
+	m_dwMagCheckEndTm			= 0;
 	m_bAimInPending				= false;
 	m_bAimOutPending			= false;
 	m_bReloadAfterAimOut		= false;
@@ -1809,6 +1814,23 @@ void CWeaponMagazined::UpdateCL			()
 	gwr_ShellCasingKeepHidden();	// ...except the animated shell a real case has just taken over from
 	gwr_UpdateWorldAnims();	// GS ReassignWorldAnims: drive the world model from wpn_*_animation.omf (opt-in)
 
+	// mag check: the reload key held long enough -> the check instead of a reload; and a check whose motion
+	// something else has taken over (a state change, another gesture) is over
+	// A hold that ends while a shot's motion or the aim-out is still on screen waits for it: the check started
+	// over it was cut by that motion's idle handoff (the hands went to the idle, the check's camera anm played on).
+	if (m_dwMagCheckKeyTm && Device.dwTimeGlobal >= m_dwMagCheckKeyTm + mag_check::HoldTimeMs() && !MagCheckMustWait())
+	{
+		m_dwMagCheckKeyTm = 0;
+		StartMagCheck	();
+	}
+	if (m_bMagCheckPlaying && (GetState() != eIdle || m_current_motion != m_sMagCheckAlias))
+	{
+		if (mag_check::Debug())
+			Msg("~ [mag_check] [%s] check cut: state %u, motion [%s]", cNameSect().c_str(), GetState(), m_current_motion.c_str());
+		m_bMagCheckPlaying = false;
+		if (m_sMagCheckSound.size())	m_sounds.StopSound(m_sMagCheckSound.c_str());
+	}
+
 	// The idle animation is chosen ONCE, when the idle starts, so a magazine emptied from the outside
 	// (unloaded at a technician / in the inventory / an upgrade that unloads) kept the loaded idle on
 	// screen until whatever was playing ran out. Re-pick it the moment the loaded/empty state flips,
@@ -1874,7 +1896,7 @@ void CWeaponMagazined::UpdateCL			()
 	// instant the fire cycle ends -- which on a weapon whose lock_time_<shot> is longer than 60/rpm is
 	// still in the middle of the shot animation.
 	if (wants_aim && !m_bReloadAfterAimOut && IsZoomEnabled() && !IsZoomed() && !IsPending()
-		&& GetState()==eIdle && !IsJamInspectPlaying() && !AimBlockedByShot())
+		&& GetState()==eIdle && !IsJamInspectPlaying() && !IsMagCheckPlaying() && !AimBlockedByShot())
 	{
 		m_bZoomToggleWanted = false;
 		OnZoomIn();
@@ -2833,17 +2855,143 @@ void CWeaponMagazined::PlayAnimDryFire()
 		PlayAnimIdle();
 }
 
+// ---------------------------------------------------------------------------------------------------
+// Mag check (experimental, see the header)
+// ---------------------------------------------------------------------------------------------------
+
+// Could a held reload key start the check right now? The same state the jam inspect starts from: the
+// weapon idle in the hands, nothing running, not aimed. A jam is left to the reload key (it unjams), and
+// so is the launcher's mode (its reload is the grenade).
+bool CWeaponMagazined::MagCheckAllowed(bool wait_ok)
+{
+	if (!mag_check::Enabled())											return false;
+	if (!mag_check::FindProfile(cNameSect()))							return false;
+	CActor* A = smart_cast<CActor*>(H_Parent());
+	if (!A || Level().CurrentViewEntity() != A || !HudItemData())		return false;
+	if (GetState() != eIdle || GetNextState() != eIdle || IsPending())	return false;
+	if (IsMisfire() || IsZoomed() || IsGrenadeMode())					return false;
+	if (m_bDryFirePlaying || m_bDryFirePending || m_bLightMisfirePlaying)	return false;
+	if (!wait_ok && MagCheckMustWait())									return false;
+	return true;
+}
+
+bool CWeaponMagazined::MagCheckKeyPress()
+{
+	if (m_bMagCheckPlaying)		return true;			// the check owns the hands; the key does nothing
+	if (!MagCheckAllowed(true))	return false;			// reload on the press, as always (a shot's motion or the
+														// aim-out may still be on screen: the hold waits it out in UpdateCL)
+	m_dwMagCheckKeyTm			= Device.dwTimeGlobal;	// a tap reloads on the release, a hold checks
+	if (!m_dwMagCheckKeyTm)		m_dwMagCheckKeyTm = 1;
+	return true;
+}
+
+void CWeaponMagazined::MagCheckKeyRelease()
+{
+	if (!m_dwMagCheckKeyTm)		return;					// not held back, or the hold already checked
+	m_dwMagCheckKeyTm			= 0;
+	Action						(kWPN_RELOAD, CMD_START);	// the tap: the reload the press would have been
+}
+
+int CWeaponMagazined::MagCheckCapacity()
+{
+	const u32 t = m_magazine.empty() ? u32(m_ammoType) : u32(m_magazine.back().m_LocalAmmoType);
+	return _max(1, GetMagSizeForType(t));
+}
+
+LPCSTR CWeaponMagazined::MagCheckAmmoSect() const
+{
+	if (!m_magazine.empty())				return m_magazine.back().m_ammoSect.c_str();
+	if (m_ammoType < m_ammoTypes.size())	return m_ammoTypes[m_ammoType].c_str();
+	return NULL;
+}
+
+// The jam inspect's hands (anm_fakeshoot with "_jammed" forced, or the profile's own alias) over the item
+// motion of the idle the weapon is in -- so the gun keeps its own pose (bolt, selector) and does not take the
+// jammed one. Both are resolved the way PlayHUDMotion would, then joined into one made-up alias.
+bool CWeaponMagazined::StartMagCheck()
+{
+	if (!MagCheckAllowed())							return false;
+	const mag_check::SProfile* P = mag_check::FindProfile(cNameSect());
+	attachable_hud_item* hi = HudItemData();
+	if (!P || !hi)									return false;
+
+	// A name is tried with the launcher's suffix and the loaded-shell count (a double barrel has only
+	// anm_idle_<n> and anm_fakeshoot_jammed_<n>, no plain anm_idle), then without each of them; the first
+	// that resolves to a motion of this hud wins.
+	LPCSTR gl	= MagCheckGLSuffix();
+	LPCSTR cnt	= MagCheckCountSuffix();
+	auto pick	= [&](LPCSTR base, LPCSTR tok, shared_str& out) -> bool
+	{
+		const LPCSTR sfx[4][2] = { { gl, cnt }, { gl, "" }, { "", cnt }, { "", "" } };
+		for (const auto& s : sfx)
+		{
+			string_path tmp;
+			strconcat(sizeof(tmp), tmp, base, s[0], s[1]);
+			ResolveHUDMotion(tmp, out, tok);
+			if (isHUDAnimationExist(out.c_str()))	return true;
+		}
+		return false;
+	};
+	shared_str hands, idle;
+	if (!pick(P->hands_anim.c_str(), P->hands_state.size() ? P->hands_state.c_str() : NULL, hands))
+	{
+		Msg("! [mag_check] [%s]: no hands motion for [%s]", HudSection().c_str(), P->hands_anim.c_str());
+		return false;
+	}
+	if (P->own_item)
+		idle = hands;		// the motion's own weapon part (the pistols' anm_bore: the slide, the magazine)
+	else if (!pick("anm_idle", NULL, idle))
+	{
+		Msg("! [mag_check] [%s]: no idle motion to play the check over", HudSection().c_str());
+		return false;
+	}
+
+	// '@' closes the name so no state/GL token is ever read off its end
+	string512 alias;
+	xr_sprintf(alias, "anm_magcheck@%s@%s@", hands.c_str(), idle.c_str());
+	if (!hi->m_hand_motions.combine(alias, hands, idle, P->anim_speed))	return false;
+	m_dwShootAnimEndTm	= 0;		// a shot's idle handoff due this very frame must not cut the check
+
+	m_sMagCheckAlias	= alias;
+	m_bMagCheckPlaying	= true;
+	SetPending			(TRUE);		// owns the hands like the jam inspect; switch2_Idle lets go at the end
+	const u32 t			= PlayHUDMotion(m_sMagCheckAlias, TRUE, this, eIdle);
+	if (!t)
+	{
+		m_bMagCheckPlaying	= false;
+		SetPending			(FALSE);
+		PlayAnimIdle		();
+		return				false;
+	}
+	m_dwMagCheckStartTm	= Device.dwTimeGlobal;
+	m_dwMagCheckEndTm	= m_dwMagCheckStartTm + t;
+	// the motion's own sound (sndBore with anm_bore), the variant that goes with the motion picked
+	m_sMagCheckSound	= NULL;
+	if (P->hands_sound.size() && m_sounds.FindSoundItem(P->hands_sound.c_str(), false))
+	{
+		m_sMagCheckSound	= P->hands_sound;
+		m_sounds.PlaySound	(m_sMagCheckSound.c_str(), hi->m_item_transform.c, H_Root(), !!GetHUDmode(), false,
+							 m_started_rnd_anim_idx);
+	}
+	if (mag_check::Debug())
+		Msg("~ [mag_check] [%s] check started: [%s], %u ms, %d/%d rounds", cNameSect().c_str(), m_sMagCheckAlias.c_str(), t,
+			MagCheckRounds(), MagCheckCapacity());
+	return				true;
+}
+
 void CWeaponMagazined::OnAnimationEnd(u32 state)
 {
 	const bool was_dryfire = m_bDryFirePlaying;
 	const bool was_lightmisfire = m_bLightMisfirePlaying;
+	const bool was_magcheck = m_bMagCheckPlaying;
 	m_bDryFirePlaying = false;	// the dry-fire (or whatever replaced it) has ended -> allow fire again
 	m_bLightMisfirePlaying = false;
+	m_bMagCheckPlaying = false;
 	// The JAM inspect / dry-fire / light-misfire plays with state eIdle and SetPending(TRUE) to own the hands.
 	// There is no eIdle case below, so that pending was never cleared -> the weapon froze (no input, couldn't
 	// even reload to unjam) until re-drawn. Route these back through switch2_Idle (as the design intended:
 	// "switch2_Idle clears pending when it ends") so it clears pending + plays the (jammed / normal) idle.
-	if ((was_dryfire || was_lightmisfire) && state == eIdle)
+	if ((was_dryfire || was_lightmisfire || was_magcheck) && state == eIdle)
 	{
 		switch2_Idle();
 		return;
@@ -3318,7 +3466,7 @@ bool CWeaponMagazined::PlayHudActionAnimInterrupting(LPCSTR base)
 	if (st == eIdle && !IsPending())	return PlayHudActionAnim(base);
 
 	const bool reload		= (st == eReload && !IsTriStateReload());
-	const bool jam			= (st == eMisfire) || (st == eIdle && IsJamInspectPlaying());
+	const bool jam			= (st == eMisfire) || (st == eIdle && (IsJamInspectPlaying() || IsMagCheckPlaying()));
 	if (!reload && !jam)	return false;
 
 	string_path anim;
@@ -3333,6 +3481,7 @@ bool CWeaponMagazined::PlayHudActionAnimInterrupting(LPCSTR base)
 	}
 	m_bDryFirePlaying	= false;							// jam inspect / dry-fire gesture
 	m_bDryFirePending	= false;
+	m_bMagCheckPlaying	= false;
 	m_sounds.StopAllSounds	();							// the reload / jam sound must not run on under the stab
 
 	m_action_anim		= anim;
@@ -3631,6 +3780,8 @@ void CWeaponMagazined::TriggerFireModeSwitchAnim(int oldMode, int newMode)
 void CWeaponMagazined::switch2_Hiding()
 {
 	m_dwReloadAfterShotAt	= 0;	// a reload waiting on the shot cycle dies with the holster
+	m_dwMagCheckKeyTm		= 0;	// ...and so does a held reload key, and the mag check
+	m_bMagCheckPlaying		= false;
 	OnZoomOut();
 	CWeapon::FireEnd();
 	
@@ -4514,7 +4665,7 @@ bool CWeaponMagazined::PlayAimTransition(bool bAimIn)
 
 void CWeaponMagazined::OnZoomIn			()
 {
-	if (IsJamInspectPlaying())	return;	// can't aim mid jam-inspect
+	if (IsJamInspectPlaying() || IsMagCheckPlaying())	return;	// can't aim mid jam-inspect / mag check
 
 	// task: aiming is blocked while a light-misfire strike plays -- remember the aim press and replay it
 	// when the strike ends (UpdateCL), so the click gesture and the aim-in never overlap.

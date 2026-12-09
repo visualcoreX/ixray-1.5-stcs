@@ -7179,6 +7179,9 @@
     <ClInclude Include="ui\UIProgressBar.h">
       <Filter>UI\UIWindows\ProgressBar</Filter>
     </ClInclude>
+    <ClInclude Include="ui\UIMagCheck.h">
+      <Filter>UI\UIWindows\ProgressBar</Filter>
+    </ClInclude>
     <ClInclude Include="ui\UIProgressShape.h">
       <Filter>UI\UIWindows\ProgressBar</Filter>
     </ClInclude>
@@ -10815,6 +10818,9 @@
       <Filter>UI\UIWindows\ProgressBar</Filter>
     </ClCompile>
     <ClCompile Include="ui\UIProgressBar_script.cpp">
+      <Filter>UI\UIWindows\ProgressBar</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\UIMagCheck.cpp">
       <Filter>UI\UIWindows\ProgressBar</Filter>
     </ClCompile>
     <ClCompile Include="ui\UIProgressShape.cpp">

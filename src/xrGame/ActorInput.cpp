@@ -205,6 +205,14 @@ void CActor::IR_OnKeyboardPress(int cmd)
 		}
 	}
 
+	// mag check: on a weapon that has one the reload key is held back -- a tap reloads when it is let go, a
+	// hold plays the check instead (CWeaponMagazined::MagCheckKeyPress)
+	if (cmd == kWPN_RELOAD && !m_holder)
+	{
+		CWeaponMagazined* wmc = smart_cast<CWeaponMagazined*>(inventory().ActiveItem());
+		if (wmc && wmc->MagCheckKeyPress())	return;
+	}
+
 	if(m_holder && kUSE != cmd)
 	{
 		m_holder->OnKeyboardPress			(cmd);
@@ -315,7 +323,7 @@ void CActor::IR_OnKeyboardPress(int cmd)
 			// don't draw/holster the detector mid jam-inspect (the weapon gesture owns the hands)
 			{
 				CWeaponMagazined* wmj = smart_cast<CWeaponMagazined*>(inventory().ActiveItem());
-				if (wmj && wmj->IsJamInspectPlaying())	break;
+				if (wmj && (wmj->IsJamInspectPlaying() || wmj->IsMagCheckPlaying()))	break;
 			}
 			PIItem det_active					= inventory().ItemFromSlot(DETECTOR_SLOT);
 			if(det_active)
@@ -543,6 +551,12 @@ void CActor::IR_OnKeyboardRelease(int cmd)
 			if (m_bPickupMode && Device.dwTimeGlobal < m_use_press_time + WORLD_UNLOAD_HOLD_MS)
 				PickupOnRelease();
 			PickupModeOff();
+		}
+
+		if (cmd == kWPN_RELOAD && !m_holder)
+		{
+			CWeaponMagazined* wmc = smart_cast<CWeaponMagazined*>(inventory().ActiveItem());
+			if (wmc)	wmc->MagCheckKeyRelease();	// a tap held back by the press reloads now
 		}
 
 		if(m_holder)
@@ -1179,6 +1193,7 @@ bool gwr_weapon_action_interruptible(CInventoryItem* itm)
 	if (st == CWeapon::eReload || st == CWeapon::eMisfire)			return true;
 	// a jammed weapon finishing anm_shoot_jammed, or playing the jam-inspect gesture, sits in eIdle
 	if (st == CHUDState::eIdle && (wm->IsMisfire() || wm->IsJamInspectPlaying()))	return true;
+	if (st == CHUDState::eIdle && wm->IsMagCheckPlaying())							return true;	// the mag check too
 	return false;
 }
 

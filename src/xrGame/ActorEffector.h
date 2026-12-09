@@ -59,6 +59,7 @@ protected:
 	Fmatrix				m_blend_from;			// offset to blend from (camera-local, like m_objectAnimator->XFORM())
 	float				m_blend_time;			// blend-in duration (0 = no blend)
 	float				m_blend_elapsed;
+	float				m_speed;				// playback rate of the .anm (1 = as made)
 public:
 	bool				m_bAbsolutePositioning;
 
@@ -70,6 +71,7 @@ public:
 	void				SetBlendFrom			(const Fmatrix& from_offset, float blend_time);
 	virtual BOOL		ProcessCam				(SCamEffectorInfo& info);
 			void		SetCyclic				(bool b)				{m_bCyclic=b;}
+			void		SetSpeed				(float s);			// after Start: plays the anm s times as fast
 	virtual	BOOL		Valid					();
 			float		GetAnimatorLength		()						{return fLifeTime;};
 };

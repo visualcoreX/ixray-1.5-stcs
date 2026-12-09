@@ -434,6 +434,41 @@ public:
 	// true while the jam (misfire) inspect gesture is on screen -> block aim / headlamp / NV /
 	// detector so nothing interrupts it (it owns the hands until it finishes)
 	bool			IsJamInspectPlaying	() const { return m_bDryFirePlaying && !!IsMisfire(); }
+
+	// --- Mag check (experimental): a HOLD of the reload key plays the jam inspect's hands over the weapon's
+	// current idle pose, and CUIMagCheck draws what is in the magazine next to a bone of the weapon while it
+	// runs. Only for weapons configs\ui\mag_check.ltx gives a profile; the others reload on the press as ever.
+	// The actor routes the key here first: a press that returns true is held back, and the release either
+	// reloads (a tap) or does nothing (the hold already started the check, from UpdateCL).
+	bool			MagCheckKeyPress	();
+	void			MagCheckKeyRelease	();
+	bool			IsMagCheckPlaying	() const { return m_bMagCheckPlaying; }
+	// the check's motion on screen: [start, end) in Device.dwTimeGlobal
+	u32				MagCheckStartTm		() const { return m_dwMagCheckStartTm; }
+	u32				MagCheckEndTm		() const { return m_dwMagCheckEndTm; }
+	const xr_vector<CCartridge>& MagCheckCartridges() const { return m_magazine; }	// back() fires next
+	int				MagCheckRounds		() const { return SuicideRifleAmmo(); }			// the rifle mag, in GL mode too
+	int				MagCheckCapacity	();
+	LPCSTR			MagCheckAmmoSect	() const;	// the round that fires next, else the type set to load
+protected:
+	bool			MagCheckAllowed		(bool wait_ok = false);	// true: a motion the check must wait out does not count
+	// a motion still on screen that hands over to the idle by itself when it ends (a shot, the aim-out): a
+	// check started over it would be cut by that handoff, so a held key waits it out. The aim transition's
+	// timer counts until UpdateCL has made its handoff (it clears it then), not just until its deadline: a
+	// check started on the deadline frame would be cut by that handoff later in the same UpdateCL.
+	bool			MagCheckMustWait	() const { return (m_dwShootAnimEndTm && Device.dwTimeGlobal < m_dwShootAnimEndTm)
+														|| m_dwAimTransitionEndTm != 0; }
+	bool			StartMagCheck		();
+	// "_w_gl" / "_g" while a launcher is on (WGrenade), for building the check's aliases
+	virtual LPCSTR	MagCheckGLSuffix	() { return ""; }
+	virtual LPCSTR	MagCheckCountSuffix	() { return ""; }	// a double barrel's "_<loaded shells>"
+	u32				m_dwMagCheckKeyTm;		// the reload key went down at; 0 = not held back
+	bool			m_bMagCheckPlaying;
+	u32				m_dwMagCheckStartTm;
+	u32				m_dwMagCheckEndTm;
+	shared_str		m_sMagCheckAlias;		// the made-up alias the check plays
+	shared_str		m_sMagCheckSound;		// ...and the sound it started with (stopped if the check is cut)
+public:
 	virtual void	OnZoomIn			();
 	virtual void	OnZoomOut			();
 			void	OnNextFireMode		();

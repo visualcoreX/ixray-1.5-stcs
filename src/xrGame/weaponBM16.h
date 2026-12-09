@@ -34,6 +34,7 @@ protected:
 	virtual void	SelectDryFireAnim				(string_path& result);	// anm_fakeshoot[_aim]_<n>
 	virtual bool	HasJammedReloadAnim				();						// anm_reload_jammed_<n>
 	LPCSTR			ShellSuffix						();	// "_0" / "_1" / "_2" by loaded shells
+	virtual LPCSTR	MagCheckCountSuffix				() { return ShellSuffix(); }	// anm_idle_<n> under the mag check
 	DECLARE_SCRIPT_REGISTER_FUNCTION
 };
 add_to_type_list(CWeaponBM16)

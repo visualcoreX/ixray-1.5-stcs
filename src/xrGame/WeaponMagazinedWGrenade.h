@@ -119,6 +119,7 @@ public:
 
 	virtual void UpdateGrenadeVisibility(bool visibility);
 	virtual bool IsGrenadeMode	() const { return m_bGrenadeMode; }
+	virtual LPCSTR MagCheckGLSuffix() { return IsGrenadeLauncherAttached() ? (m_bGrenadeMode ? "_g" : "_w_gl") : ""; }
 
 	// Both magazines, not only the active one: a loaded launcher's grenade sits in m_magazine2 while the rifle is
 	// in bullet mode (and the rifle rounds do while the launcher is up). The inventory menu's unload leaves it be.

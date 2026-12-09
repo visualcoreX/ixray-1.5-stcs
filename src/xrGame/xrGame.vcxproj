@@ -1739,6 +1739,7 @@
     <ClInclude Include="ui\UIPdaMsgListItem.h" />
     <ClInclude Include="ui\UIPdaWnd.h" />
     <ClInclude Include="ui\UIProgressBar.h" />
+    <ClInclude Include="ui\UIMagCheck.h" />
     <ClInclude Include="ui\UIProgressShape.h" />
     <ClInclude Include="ui\UIPropertiesBox.h" />
     <ClInclude Include="ui\UIRadioButton.h" />
@@ -5170,6 +5171,7 @@
       <PrecompiledHeaderFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">pch_script.h</PrecompiledHeaderFile>
       <PrecompiledHeaderOutputFile Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(IntDir)$(ProjectName)_script.pch</PrecompiledHeaderOutputFile>
     </ClCompile>
+    <ClCompile Include="ui\UIMagCheck.cpp" />
     <ClCompile Include="ui\UIProgressShape.cpp" />
     <ClCompile Include="ui\UIPropertiesBox.cpp" />
     <ClCompile Include="ui\UIPropertiesBox_script.cpp">
