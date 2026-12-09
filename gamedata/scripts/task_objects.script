@@ -2045,6 +2045,10 @@ function CHideFromSurgeTask:init_task(nearest_hide_zone_id)
 	end
 end
 
+function CHideFromSurgeTask:warning_duration()
+	return math.ceil(self.wait_time / 10 - 40)
+end
+
 function CHideFromSurgeTask:check_task(tm)
 
 	if self.last_check_task ~= nil then
@@ -2116,7 +2120,9 @@ function CHideFromSurgeTask:check_task(tm)
 	end
 
 	local diff_sec = math.ceil(get_game_time():diffSec(self.inited_time) / level.get_time_factor())
-	local surge_time = self.wait_time / 10 - 40
+	local surge_time = self:warning_duration()
+	local remaining = self.effector_started_time == -1 and math.max(0, surge_time - diff_sec) or 0
+	t:set_map_timer_seconds(remaining)
 
 	if diff_sec >= surge_time then
 		local _delta = global_time - self.effector_started_time
@@ -2252,6 +2258,7 @@ function CHideFromSurgeTask:give_task(community)
 	xr_sound.play_sound_looped(0, "blowout_rumble") -- 0 = actor ID
 	xr_sound.set_volume_sound_looped(0, "blowout_rumble", self.blowout_rumble_level) -- 0 = actor ID
 	task_objects.CGeneralTask.give_task(self, community)
+	self.t:set_map_timer_seconds(math.max(0, self:warning_duration()))
 end
 
 function CHideFromSurgeTask:kill_unhided_npc()
