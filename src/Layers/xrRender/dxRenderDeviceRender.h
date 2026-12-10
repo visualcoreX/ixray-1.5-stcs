@@ -16,6 +16,8 @@
 
 class CResourceManager;
 
+void RequestMovieVSyncForFrame();
+
 class dxRenderDeviceRender : public IRenderDeviceRender
 {
 public:

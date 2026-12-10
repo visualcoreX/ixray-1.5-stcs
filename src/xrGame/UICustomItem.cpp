@@ -43,20 +43,30 @@ void CUICustomItem::Render(const Fvector2& pos, u32 color,
 	UI()->ClientToScreenScaled	(RBp, x2,y2);
 	RBp.add						(pos);
 
+	if (UI()->m_currentPointType != IUIRender::pttLIT)
+	{
+		// Adjacent quads round the same screen-space edge, regardless of their origins.
+		// Ignore rounding error from scaling and adding the origin separately.
+		constexpr float edgeEpsilon = 1.0f / 1024.0f;
+		LTp.set(float(iFloor(LTp.x + edgeEpsilon)), float(iFloor(LTp.y + edgeEpsilon)));
+		RBp.set(float(iFloor(RBp.x + edgeEpsilon)), float(iFloor(RBp.y + edgeEpsilon)));
+	}
+
 	//���������� ����������
 	LTt.set			( iOriginalRect.x1/ts.x, iOriginalRect.y1/ts.y);
 	RBt.set			( iOriginalRect.x2/ts.x, iOriginalRect.y2/ts.y);
 
+	// Clip in viewport coordinates, then apply the pretransformed vertex offset.
 	float offset	= -0.5f;
 	if(UI()->m_currentPointType==IUIRender::pttLIT)
 		offset		= 0.0f;
 	// clip poly
 	sPoly2D			S; 
 	S.resize		(4);
-	S[0].set		(LTp.x+offset,	LTp.y+offset,	LTt.x,	LTt.y);	// LT
-	S[1].set		(RBp.x+offset,	LTp.y+offset,	RBt.x,	LTt.y);	// RT
-	S[2].set		(RBp.x+offset,	RBp.y+offset,	RBt.x,	RBt.y);	// RB
-	S[3].set		(LTp.x+offset,	RBp.y+offset,	LTt.x,	RBt.y);	// LB
+	S[0].set		(LTp.x,	LTp.y,	LTt.x,	LTt.y);	// LT
+	S[1].set		(RBp.x,	LTp.y,	RBt.x,	LTt.y);	// RT
+	S[2].set		(RBp.x,	RBp.y,	RBt.x,	RBt.y);	// RB
+	S[3].set		(LTp.x,	RBp.y,	LTt.x,	RBt.y);	// LB
 	
 	sPoly2D D;
 	sPoly2D* R		= NULL;
@@ -70,9 +80,9 @@ void CUICustomItem::Render(const Fvector2& pos, u32 color,
 	{
 		for (u32 k=0; k<R->size()-2; ++k)
 		{
-			UIRender->PushPoint((*R)[0+0].pt.x, (*R)[0+0].pt.y,	0, color, (*R)[0+0].uv.x, (*R)[0+0].uv.y);
-			UIRender->PushPoint((*R)[k+1].pt.x, (*R)[k+1].pt.y,	0, color, (*R)[k+1].uv.x, (*R)[k+1].uv.y);
-			UIRender->PushPoint((*R)[k+2].pt.x, (*R)[k+2].pt.y,	0, color, (*R)[k+2].uv.x, (*R)[k+2].uv.y);
+			UIRender->PushPoint((*R)[0+0].pt.x + offset, (*R)[0+0].pt.y + offset,	0, color, (*R)[0+0].uv.x, (*R)[0+0].uv.y);
+			UIRender->PushPoint((*R)[k+1].pt.x + offset, (*R)[k+1].pt.y + offset,	0, color, (*R)[k+1].uv.x, (*R)[k+1].uv.y);
+			UIRender->PushPoint((*R)[k+2].pt.x + offset, (*R)[k+2].pt.y + offset,	0, color, (*R)[k+2].uv.x, (*R)[k+2].uv.y);
 		}
 	}
 }

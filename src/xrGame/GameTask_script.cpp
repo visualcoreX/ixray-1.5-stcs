@@ -37,6 +37,7 @@ void CGameTask::script_register(lua_State *L)
 				.def("set_description",						&CGameTask::SetDescription_script				)
 				
 				.def("set_map_hint",						&CGameTask::SetMapHint_script					)
+				.def("set_map_timer_seconds",				&CGameTask::SetMapTimerSeconds					)
 				.def("set_map_location",					&CGameTask::SetMapLocation_script				)
 				.def("set_map_object_id",					&CGameTask::SetMapObjectID_script				)
 

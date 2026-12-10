@@ -10,6 +10,7 @@
 
 #include "../../xrEngine/tntQAVI.h"
 #include "../../xrEngine/xrTheora_Surface.h"
+#include "../../xrEngine/xrMp4Surface.h"
 
 #include "dxRenderDeviceRender.h"
 
@@ -69,7 +70,8 @@ ID3DBaseTexture*	CTexture::surface_get	()
 
 void CTexture::PostLoad	()
 {
-	if (pTheora)				bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_theora);
+	if (pMp4)					bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_mp4);
+	else if (pTheora)			bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_theora);
 	else if (pAVI)				bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_avi);
 	else if (!seqDATA.empty())	bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_seq);
 	else						bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_normal);
@@ -80,6 +82,44 @@ void CTexture::apply_load	(u32 dwStage)	{
 	else					PostLoad		()	;
 	bind					(dwStage)			;
 };
+
+void CTexture::apply_mp4(u32 stage)
+{
+	if (pMp4->IsPlaying())
+		RequestMovieVSyncForFrame();
+	if (pMp4->Update(m_play_time != 0xFFFFFFFF ? m_play_time : Device.dwTimeContinual))
+	{
+		auto* texture = static_cast<ID3DTexture2D*>(pSurface);
+		D3DLOCKED_RECT mapped;
+		if (SUCCEEDED(texture->LockRect(0, &mapped, nullptr, 0)))
+		{
+			pMp4->CopyFrame(mapped.pBits, mapped.Pitch, false);
+			texture->UnlockRect(0);
+		}
+	}
+	apply_normal(stage);
+}
+
+bool CTexture::LoadMp4()
+{
+	string_path path;
+	if (!CMp4Surface::Find(path, *cName)) return false;
+
+	pMp4 = xr_new<CMp4Surface>();
+	ID3DTexture2D* texture = nullptr;
+	if (pMp4->Load(path) && SUCCEEDED(HW.pDevice->CreateTexture(pMp4->Width(), pMp4->Height(),
+		1, 0, D3DFMT_X8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr)))
+	{
+		pSurface = texture;
+		flags.MemoryUsage = pMp4->Width() * pMp4->Height() * 4;
+		m_play_time = 0xFFFFFFFF;
+		pMp4->Play(true, Device.dwTimeContinual);
+		return true;
+	}
+	Msg("! MP4: can't create video texture for %s", path);
+	xr_delete(pMp4);
+	return false;
+}
 
 void CTexture::apply_theora	(u32 dwStage)
 {
@@ -169,6 +209,12 @@ void CTexture::Load		()
 	if (!g_dedicated_server)
 #endif
 	{
+		if (LoadMp4())
+		{
+			PostLoad();
+			return;
+		}
+
 		// Check for OGM
 		string_path			fn;
 		if (FS.exist(fn,"$game_textures$",*cName,".ogm"))
@@ -318,6 +364,7 @@ void CTexture::Unload	()
 
 	xr_delete		(pAVI);
 	xr_delete		(pTheora);
+	xr_delete(pMp4);
 
 	bind			= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_load);
 }
@@ -334,20 +381,34 @@ void CTexture::desc_update	()
 
 void CTexture::video_Play		(BOOL looped, u32 _time)	
 { 
+	if (pMp4)
+	{
+		m_play_time = _time;
+		pMp4->Play(!!looped, _time != 0xFFFFFFFF ? _time : Device.dwTimeContinual);
+	}
 	if (pTheora) pTheora->Play	(looped,(_time!=0xFFFFFFFF)?(m_play_time=_time):Device.dwTimeContinual); 
 }
 
 void CTexture::video_Pause		(BOOL state)
 {
+	if (pMp4) pMp4->Pause(!!state, m_play_time != 0xFFFFFFFF ? m_play_time : Device.dwTimeContinual);
 	if (pTheora) pTheora->Pause	(state); 
 }
 
 void CTexture::video_Stop			()				
 { 
+	if (pMp4) pMp4->Stop();
 	if (pTheora) pTheora->Stop(); 
 }
 
 BOOL CTexture::video_IsPlaying	()				
 { 
+	if (pMp4) return pMp4->IsPlaying();
 	return (pTheora)?pTheora->IsPlaying():FALSE; 
+}
+
+bool CTexture::video_IsMp4()
+{
+	if (!flags.bLoaded) Load();
+	return pMp4 != nullptr;
 }

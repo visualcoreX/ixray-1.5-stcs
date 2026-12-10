@@ -12,6 +12,7 @@ public:
 
 	virtual bool HasTexture() { return !!m_texture;}
 	virtual void CaptureTexture();
+	bool GetMp4Size(Fvector2& size) override;
 	virtual void ResetTexture() { m_texture = 0;}
 	virtual BOOL video_IsPlaying() { return m_texture->video_IsPlaying();}
 	virtual void video_Sync(u32 _time) { m_texture->video_Sync(_time);}

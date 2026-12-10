@@ -10,6 +10,7 @@ public:
 
 	virtual bool HasTexture() = 0;
 	virtual void CaptureTexture() = 0;
+	virtual bool GetMp4Size(Fvector2& size) = 0;
 	virtual void ResetTexture() = 0;
 	virtual BOOL video_IsPlaying() = 0;
 	virtual void video_Sync(u32 _time) = 0;

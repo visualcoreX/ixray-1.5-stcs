@@ -146,6 +146,8 @@ class CUISequenceVideoItem: public CUISequenceItem
 	CUIStatic*				m_wnd_bg;
 	u32						m_time_start;
 	u32						m_sync_time;
+	bool m_fullScreen = false;
+	void FitVideo(const Frect& rect);
 public:
 							CUISequenceVideoItem(CUISequencer* owner);
 	virtual					~CUISequenceVideoItem();

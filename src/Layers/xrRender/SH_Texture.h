@@ -6,6 +6,7 @@
 
 class  ENGINE_API CAviPlayerCustom;
 class  CTheoraSurface;
+class  CMp4Surface;
 
 class  ECORE_API CTexture : public xr_resource_named
 {
@@ -47,11 +48,16 @@ public:
 	void								video_Pause		(BOOL state);
 	void								video_Stop		();
 	BOOL								video_IsPlaying	();
+	bool video_IsMp4();
 
 	CTexture							();
 	virtual ~CTexture					();
 
 private:
+	bool LoadMp4();
+	void __stdcall apply_mp4(u32 stage);
+	CMp4Surface* pMp4 = nullptr;
+
 	IC BOOL								desc_valid		()		{ return pSurface==desc_cache; }
 	IC void								desc_enshure	()		{ if (!desc_valid()) desc_update(); }
 	void								desc_update		();

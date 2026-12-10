@@ -67,8 +67,6 @@ void CUIStaticItem::Render()
 	// convert&set pos
 	Fvector2		bp;
 	UI()->ClientToScreenScaled	(bp,float(iPos.x),float(iPos.y));
-	UI()->AlignPixel(bp.x);
-	UI()->AlignPixel(bp.y);
 
 	// actual rendering
 	Fvector2					pos;

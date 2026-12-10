@@ -101,6 +101,7 @@ class CComplexMapSpot : public CMapSpot
 	CUIStaticOrig*			m_timer;
 
 	bool					m_infinity_time;
+	int						m_timer_seconds; // -1 uses the game-time deadline
 	int						m_last_delay;
 	ALife::_TIME_ID			m_timer_finish;
 
@@ -116,6 +117,7 @@ public:
 				void		SetLeftTexture(  LPCSTR texture_name )	{ VERIFY2(m_left_icon, texture_name);	m_left_icon->InitTexture(  texture_name ); }
 				void		SetRightTexture( LPCSTR texture_name )	{ VERIFY2(m_right_icon, texture_name);	m_right_icon->InitTexture( texture_name ); }
 				void		SetTopTexture(   LPCSTR texture_name )	{ VERIFY2(m_top_icon, texture_name);	m_top_icon->InitTexture(   texture_name ); }
+				void		SetTimerSeconds(int seconds);
 				void		SetTimerFinish( ALife::_TIME_ID time ); // ms game_time
 	ALife::_TIME_ID			GetTimerFinish() const					{ return m_timer_finish; }
 
