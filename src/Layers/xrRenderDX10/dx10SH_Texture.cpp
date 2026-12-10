@@ -10,6 +10,7 @@
 
 #include "../../xrEngine/tntQAVI.h"
 #include "../../xrEngine/xrTheora_Surface.h"
+#include "../../xrEngine/xrMp4Surface.h"
 
 #include "../xrRender/dxRenderDeviceRender.h"
 
@@ -132,7 +133,8 @@ ID3DBaseTexture*	CTexture::surface_get	()
 
 void CTexture::PostLoad	()
 {
-	if (pTheora)				bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_theora);
+	if (pMp4)					bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_mp4);
+	else if (pTheora)			bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_theora);
 	else if (pAVI)				bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_avi);
 	else if (!seqDATA.empty())	bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_seq);
 	else						bind		= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_normal);
@@ -260,6 +262,65 @@ void CTexture::Apply(u32 dwStage)
 	}
 }
 
+void CTexture::apply_mp4(u32 stage)
+{
+	if (pMp4->IsPlaying())
+		RequestMovieVSyncForFrame();
+
+	if (pMp4->Update(m_play_time != 0xFFFFFFFF ? m_play_time : Device.dwTimeContinual))
+	{
+		auto* texture = static_cast<ID3DTexture2D*>(pSurface);
+		D3D10_MAPPED_TEXTURE2D mapped;
+		if (SUCCEEDED(texture->Map(0, D3D10_MAP_WRITE_DISCARD, 0, &mapped)))
+		{
+			pMp4->CopyFrame(mapped.pData, mapped.RowPitch, true);
+			texture->Unmap(0);
+		}
+	}
+	Apply(stage);
+}
+
+bool CTexture::LoadMp4()
+{
+	string_path path;
+	if (!CMp4Surface::Find(path, *cName)) return false;
+
+	pMp4 = xr_new<CMp4Surface>();
+	if (!pMp4->Load(path))
+	{
+		xr_delete(pMp4);
+		return false;
+	}
+
+	D3D10_TEXTURE2D_DESC videoDesc{};
+	videoDesc.Width = pMp4->Width();
+	videoDesc.Height = pMp4->Height();
+	videoDesc.MipLevels = 1;
+	videoDesc.ArraySize = 1;
+	videoDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	videoDesc.SampleDesc.Count = 1;
+	videoDesc.Usage = D3D10_USAGE_DYNAMIC;
+	videoDesc.BindFlags = D3D10_BIND_SHADER_RESOURCE;
+	videoDesc.CPUAccessFlags = D3D10_CPU_ACCESS_WRITE;
+	ID3DTexture2D* texture = nullptr;
+	HRESULT result = HW.pDevice->CreateTexture2D(&videoDesc, nullptr, &texture);
+	if (SUCCEEDED(result))
+		result = HW.pDevice->CreateShaderResourceView(texture, nullptr, &m_pSRView);
+	if (FAILED(result))
+	{
+		Msg("! MP4: can't create video texture for %s (0x%08x)", path, static_cast<unsigned>(result));
+		_RELEASE(texture);
+		xr_delete(pMp4);
+		return false;
+	}
+
+	pSurface = texture;
+	flags.MemoryUsage = videoDesc.Width * videoDesc.Height * 4;
+	m_play_time = 0xFFFFFFFF;
+	pMp4->Play(true, Device.dwTimeContinual);
+	return true;
+}
+
 void CTexture::apply_theora(u32 dwStage)
 {
 	if (pTheora->Update(m_play_time!=0xFFFFFFFF?m_play_time:Device.dwTimeContinual))
@@ -357,6 +418,12 @@ void CTexture::Load		()
 	{
 		hitch::zone					hz("tex/preload_desc");
 		Preload						();
+	}
+
+	if (LoadMp4())
+	{
+		PostLoad();
+		return;
 	}
 
 	bool	bCreateView = true;
@@ -556,6 +623,7 @@ void CTexture::Unload	()
 
 	xr_delete		(pAVI);
 	xr_delete		(pTheora);
+	xr_delete(pMp4);
 
 	bind			= fastdelegate::FastDelegate1<u32>(this,&CTexture::apply_load);
 }
@@ -622,20 +690,34 @@ D3D10_USAGE CTexture::GetUsage()
 
 void CTexture::video_Play		(BOOL looped, u32 _time)	
 { 
+	if (pMp4)
+	{
+		m_play_time = _time;
+		pMp4->Play(!!looped, _time != 0xFFFFFFFF ? _time : Device.dwTimeContinual);
+	}
 	if (pTheora) pTheora->Play	(looped,(_time!=0xFFFFFFFF)?(m_play_time=_time):Device.dwTimeContinual); 
 }
 
 void CTexture::video_Pause		(BOOL state)
 {
+	if (pMp4) pMp4->Pause(!!state, m_play_time != 0xFFFFFFFF ? m_play_time : Device.dwTimeContinual);
 	if (pTheora) pTheora->Pause	(state); 
 }
 
 void CTexture::video_Stop			()				
 { 
+	if (pMp4) pMp4->Stop();
 	if (pTheora) pTheora->Stop(); 
 }
 
 BOOL CTexture::video_IsPlaying	()				
 { 
+	if (pMp4) return pMp4->IsPlaying();
 	return (pTheora)?pTheora->IsPlaying():FALSE; 
+}
+
+bool CTexture::video_IsMp4()
+{
+	if (!flags.bLoaded) Load();
+	return pMp4 != nullptr;
 }
