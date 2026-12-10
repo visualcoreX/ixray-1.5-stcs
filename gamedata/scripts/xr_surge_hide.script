@@ -597,7 +597,9 @@ function activate_surge(time)
 			surge_finished = false
 			surge_activated = true
 			local trans = game.translate_string
-			news_manager.send_tip(actor, trans("hide_from_surge_text1").." "..time.." "..trans("hide_from_surge_text2"))
+			local remaining = math.max(0, task:warning_duration())
+			local countdown = string.format("%02d:%02d", math.floor(remaining / 60), remaining % 60)
+			news_manager.send_tip(actor, trans("hide_from_surge_text1").." "..countdown)
 		end
 	end
 end
