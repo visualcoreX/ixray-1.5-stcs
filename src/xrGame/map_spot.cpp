@@ -321,6 +321,7 @@ CComplexMapSpot::CComplexMapSpot( CMapLocation* ml )
 	: inherited(ml)
 {
 	m_infinity_time = false;
+	m_timer_seconds = -1;
 	m_last_delay	= 0;
 	m_timer_finish	= 0;
 	m_left_icon		= NULL;
@@ -372,8 +373,23 @@ void CComplexMapSpot::Load( CUIXml* xml, LPCSTR path ) // complex_spot_template
 //	m_pin_point.mul( 0.5f );
 }
 
+void CComplexMapSpot::SetTimerSeconds(int seconds)
+{
+	if (m_timer_seconds == seconds)
+		return;
+
+	m_timer_seconds = seconds;
+	if (seconds > 0)
+	{
+		string32 text;
+		xr_sprintf(text, "%02d:%02d", seconds / 60, seconds % 60);
+		m_timer->SetText(text);
+	}
+}
+
 void CComplexMapSpot::SetTimerFinish( ALife::_TIME_ID time ) // ms
 {
+	m_timer_seconds = -1;
 	if ( time <= 0 )
 	{
 		m_timer_finish = 0;
@@ -391,6 +407,12 @@ void CComplexMapSpot::SetTimerFinish( ALife::_TIME_ID time ) // ms
 void CComplexMapSpot::Update()
 {
 	inherited::Update();
+
+	if (m_timer_seconds >= 0)
+	{
+		m_timer->Show(m_timer_seconds > 0 && m_timer->GetWndSize().x > 5.0f && MapLocation()->SpotEnabled());
+		return;
+	}
 
 	m_last_delay += Device.dwTimeDelta;
 	if ( m_last_delay > 310 )

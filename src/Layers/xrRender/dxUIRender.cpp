@@ -2,6 +2,9 @@
 #include "dxUIRender.h"
 
 #include "dxUIShader.h"
+#include "../../xrEngine/xrMp4Surface.h"
+
+void fix_texture_name(LPSTR name);
 
 dxUIRender	UIRenderImpl;
 
@@ -155,14 +158,21 @@ void dxUIRender::GetActiveTextureResolution(Fvector2 &res)
 
 LPCSTR dxUIRender::UpdateShaderName(LPCSTR tex_name, LPCSTR sh_name)
 {
-	string_path buff;
-	u32		v_dev	= CAP_VERSION(HW.Caps.raster_major, HW.Caps.raster_minor);
-	u32		v_need	= CAP_VERSION(2,0);
-	//strstr(Core.Params,"-ps_movie") &&
-	if ( (v_dev >= v_need) && FS.exist(buff,"$game_textures$", tex_name, ".ogm") )
-		return "hud\\movie";
-	else
+	if (CAP_VERSION(HW.Caps.raster_major, HW.Caps.raster_minor) < CAP_VERSION(2, 0))
 		return sh_name;
+
+	string_path name;
+	xr_strcpy(name, tex_name);
+	fix_texture_name(name);
+	string_path path;
+	if (!FS.exist(path, "$game_textures$", name, ".ogm")) return sh_name;
+	if (CMp4Surface::Find(path, name))
+	{
+		ref_texture texture;
+		texture.create(name);
+		if (texture->video_IsMp4()) return sh_name;
+	}
+	return "hud\\movie";
 }
 /*
 void dxUIRender::PushPoint(float x, float y, u32 c, float u, float v)

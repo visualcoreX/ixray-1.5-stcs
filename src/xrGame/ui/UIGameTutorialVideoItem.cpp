@@ -75,25 +75,9 @@ void CUISequenceVideoItem::Load(CUIXml* xml, int idx)
 	m_wnd											= xr_new<CUIStatic>();
 	m_wnd->SetAutoDelete							(false);
 	CUIXmlInit::InitStatic							(*xml, "video_wnd", 0, m_wnd);
-	bool bFullScreen								= (1==xml->ReadAttribInt("video_wnd", 0, "fullscreen", 0));
-	if(!bFullScreen)
-	{
-		m_wnd->SetWndPos								(Fvector2().set(512.0f,384.0f));
-		m_wnd->SetAlignment								(waCenter);
-		Frect texture_coords							= m_wnd->GetUIStaticItem().GetOriginalRect();
-
-		bool is_16_9									= UI()->is_widescreen();
-		float kw_image									= UI_BASE_WIDTH / texture_coords.width();
-
-		Fvector2										wnd_size;
-
-		wnd_size.x										= UI_BASE_WIDTH;
-		wnd_size.y										= texture_coords.height()*kw_image;
-		if(is_16_9)
-			wnd_size.y									*= 1.2f;
-
-		m_wnd->SetWndSize								(wnd_size);
-	}
+	m_fullScreen = (1 == xml->ReadAttribInt("video_wnd", 0, "fullscreen", 0));
+	if (!m_fullScreen)
+		FitVideo(m_wnd->GetOriginalRect());
 	LPCSTR snd_name										= xml->Read("sound",0,"");
 
 	if (snd_name && snd_name[0])
@@ -150,12 +134,37 @@ void CUISequenceVideoItem::Update()
 	}
 }
 
+void CUISequenceVideoItem::FitVideo(const Frect& rect)
+{
+	m_wnd->SetWndPos(Fvector2().set(512.0f, 384.0f));
+	m_wnd->SetAlignment(waCenter);
+	if (rect.width() <= 0 || rect.height() <= 0) return;
+	float height = UI_BASE_WIDTH * rect.height() / rect.width();
+	if (UI()->is_widescreen()) height *= 1.2f;
+	m_wnd->SetWndSize(Fvector2().set(UI_BASE_WIDTH, height));
+}
+
 void CUISequenceVideoItem::OnRender()
 {
 	if (!m_texture->HasTexture() && m_wnd->GetShader() && m_wnd->GetShader()->inited()){
 		UIRender->SetShader(*m_wnd->GetShader());
 		m_texture->CaptureTexture();
-		m_texture->video_Stop();
+		Fvector2 size;
+		if (m_texture->GetMp4Size(size))
+		{
+			Frect rect;
+			rect.set(0, 0, size.x, size.y);
+			m_wnd->SetOriginalRect(rect);
+			if (!m_fullScreen)
+			{
+				Fvector2 screenSize;
+				UI()->ClientToScreenScaled(screenSize, UI_BASE_WIDTH, UI_BASE_HEIGHT);
+				const float aspectRatio = (size.x / size.y) / (screenSize.x / screenSize.y);
+				m_wnd->SetWndSize(Fvector2().set(UI_BASE_WIDTH * _min(1.0f, aspectRatio),
+					UI_BASE_HEIGHT * _min(1.0f, 1.0f / aspectRatio)));
+			}
+		}
+		if (m_texture->HasTexture()) m_texture->video_Stop();
 	}
 }
 

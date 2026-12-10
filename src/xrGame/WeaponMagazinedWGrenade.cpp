@@ -23,7 +23,8 @@
 CWeaponMagazinedWGrenade::CWeaponMagazinedWGrenade(ESoundTypes eSoundType) : CWeaponMagazined(eSoundType)
 {
 	m_ammoType2 = 0;
-    m_bGrenadeMode = false;
+	iAmmoElapsed2 = 0;
+	m_bGrenadeMode = false;
 	m_fGLZoomFactor = 50.0f;
 }
 
@@ -230,43 +231,26 @@ BOOL CWeaponMagazinedWGrenade::net_Spawn(CSE_Abstract* DC)
 
 	BOOL l_res = inherited::net_Spawn(DC);
 	 
-	UpdateGrenadeVisibility(!!iAmmoElapsed);
-	SetPending			(FALSE);
-
-	iAmmoElapsed2	= weapon->a_elapsed_grenades.grenades_count;
-	m_ammoType2		= weapon->a_elapsed_grenades.grenades_type;
-
-	m_DefaultCartridge2.Load(*m_ammoTypes2[m_ammoType2], u8(m_ammoType2));
-	
-	if (!IsGameTypeSingle())
+	// The base spawn has already loaded both slots when client save data exists.
+	// Server grenade fields describe a launcher in the secondary slot.
+	if (!IsGameTypeSingle() || weapon->client_data.empty())
 	{
-		if (!m_bGrenadeMode && IsGrenadeLauncherAttached() && !getRocketCount() && iAmmoElapsed2)
+		m_ammoType2 = weapon->a_elapsed_grenades.grenades_type;
+		if (m_ammoType2 >= m_ammoTypes2.size())
+			m_ammoType2 = 0;
+		if (!m_ammoTypes2.empty())
 		{
-			m_magazine2.push_back(m_DefaultCartridge2);
-
-			shared_str grenade_name = m_DefaultCartridge2.m_ammoSect;
-			shared_str fake_grenade_name = pSettings->r_string(grenade_name, "fake_grenade_name");
-
-			CRocketLauncher::SpawnRocket(*fake_grenade_name, this);
+			m_DefaultCartridge2.Load(*m_ammoTypes2[m_ammoType2], u8(m_ammoType2));
+			m_magazine2.assign(weapon->a_elapsed_grenades.grenades_count, m_DefaultCartridge2);
 		}
-	}else
-	{
-		xr_vector<CCartridge>* pM = NULL;
-		bool b_if_grenade_mode	= (m_bGrenadeMode && iAmmoElapsed && !getRocketCount());
-		if(b_if_grenade_mode)
-			pM = &m_magazine;
-			
-		bool b_if_simple_mode	= (!m_bGrenadeMode && m_magazine2.size() && !getRocketCount());
-		if(b_if_simple_mode)
-			pM = &m_magazine2;
-
-		if(b_if_grenade_mode || b_if_simple_mode) 
-		{
-			shared_str fake_grenade_name = pSettings->r_string(pM->back().m_ammoSect, "fake_grenade_name");
-			
-			CRocketLauncher::SpawnRocket(*fake_grenade_name, this);
-		}
+		iAmmoElapsed2 = int(m_magazine2.size());
 	}
+
+	const auto& grenades = m_bGrenadeMode ? m_magazine : m_magazine2;
+	UpdateGrenadeVisibility(!grenades.empty());
+	SetPending(FALSE);
+	if (IsGrenadeLauncherAttached() && !grenades.empty() && !getRocketCount())
+		CRocketLauncher::SpawnRocket(pSettings->r_string(grenades.back().m_ammoSect, "fake_grenade_name"), this);
 	return l_res;
 }
 
@@ -334,8 +318,6 @@ bool CWeaponMagazinedWGrenade::SwitchMode()
 
 	SwitchState(eSwitch);
 
-	m_dwAmmoCurrentCalcFrame = 0;
-
 	return true;
 }
 
@@ -392,12 +374,10 @@ void CWeaponMagazinedWGrenade::PerformSwitchGL()
 	
 	swap				(m_DefaultCartridge, m_DefaultCartridge2);
 
-	xr_vector<CCartridge> l_magazine;
-	while(m_magazine.size()) { l_magazine.push_back(m_magazine.back()); m_magazine.pop_back(); }
-	while(m_magazine2.size()) { m_magazine.push_back(m_magazine2.back()); m_magazine2.pop_back(); }
-	while(l_magazine.size()) { m_magazine2.push_back(l_magazine.back()); l_magazine.pop_back(); }
-	iAmmoElapsed = (int)m_magazine.size();
-
+	m_magazine.swap(m_magazine2);
+	iAmmoElapsed = int(m_magazine.size());
+	iAmmoElapsed2 = int(m_magazine2.size());
+	m_dwAmmoCurrentCalcFrame = 0;
 }
 
 bool CWeaponMagazinedWGrenade::Action(s32 cmd, u32 flags) 
@@ -1228,30 +1208,61 @@ void CWeaponMagazinedWGrenade::UpdateGrenadeVisibility(bool visibility)
 	HudItemData()->set_bone_visible				("grenade", visibility, TRUE);
 }
 
+// Legacy saves use 0/1 for the mode byte and store only the inactive magazine size.
+static constexpr u8 gl_save_has_cartridge_types = 2;
+
 void CWeaponMagazinedWGrenade::save(NET_Packet &output_packet)
 {
-	inherited::save								(output_packet);
-	save_data									(m_bGrenadeMode, output_packet);
-	save_data									(m_magazine2.size(), output_packet);
-
+	inherited::save(output_packet);
+	output_packet.w_u8(gl_save_has_cartridge_types | u8(m_bGrenadeMode));
+	output_packet.w_u8(u8(m_ammoType2));
+	output_packet.w_u16(u16(m_magazine2.size()));
+	for (const CCartridge& round : m_magazine2)
+		output_packet.w_u8(round.m_LocalAmmoType);
 }
 
 void CWeaponMagazinedWGrenade::load(IReader &input_packet)
 {
-	inherited::load				(input_packet);
-	bool b;
-	load_data					(b, input_packet);
-	if(b!=m_bGrenadeMode)		
+	inherited::load(input_packet);
+	const u8 flags = input_packet.r_u8();
+	if (bool(flags & 1) != m_bGrenadeMode)
+	{
+		// The base read the active values before it knew which slot was active.
+		const u32 activeType = m_ammoType;
+		const int activeCount = iAmmoElapsed;
 		PerformSwitchGL();
+		m_ammoType = activeType;
+		iAmmoElapsed = activeCount;
+	}
 
-	u32 sz;
-	load_data					(sz, input_packet);
+	const bool typed = (flags & gl_save_has_cartridge_types) != 0;
+	m_ammoType2 = typed ? input_packet.r_u8() : 0;
+	size_t count;
+	if (typed)
+		count = input_packet.r_u16();
+	else
+		load_data(count, input_packet); // legacy writer used vector::size_type
 
-	CCartridge					l_cartridge; 
-	l_cartridge.Load			(*m_ammoTypes2[m_ammoType2], u8(m_ammoType2));
-
-	while (sz > m_magazine2.size())
-		m_magazine2.push_back(l_cartridge);
+	m_magazine2.clear();
+	if (m_ammoType2 >= m_ammoTypes2.size())
+		m_ammoType2 = 0;
+	if (!m_ammoTypes2.empty())
+	{
+		m_DefaultCartridge2.Load(*m_ammoTypes2[m_ammoType2], u8(m_ammoType2));
+		CCartridge round = m_DefaultCartridge2;
+		for (size_t i = 0; i < count; ++i)
+		{
+			u32 type = typed ? input_packet.r_u8() : m_ammoType2;
+			if (type >= m_ammoTypes2.size())
+				type = m_ammoType2;
+			if (round.m_LocalAmmoType != type)
+				round.Load(*m_ammoTypes2[type], u8(type));
+			m_magazine2.push_back(round);
+		}
+	}
+	else if (typed)
+		input_packet.advance(int(count));
+	iAmmoElapsed2 = int(m_magazine2.size());
 }
 
 void CWeaponMagazinedWGrenade::net_Export	(NET_Packet& P)

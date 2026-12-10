@@ -2859,10 +2859,11 @@ int CWeapon::GetSuitableAmmoTotal(bool use_item_to_spawn) const
 	if(!m_pInventory) return l_count;
 
 	//чтоб не делать лишних пересчетов
-	if(m_pInventory->ModifyFrame()<=m_dwAmmoCurrentCalcFrame)
+	if (!m_cachedAmmoSection.size() && m_pInventory->ModifyFrame() < m_dwAmmoCurrentCalcFrame)
 		return l_count + iAmmoCurrent;
 
- 	m_dwAmmoCurrentCalcFrame = Device.dwFrame;
+	m_cachedAmmoSection = nullptr;
+	m_dwAmmoCurrentCalcFrame = Device.dwFrame;
 	iAmmoCurrent = 0;
 
 	for(int i = 0; i < (int)m_ammoTypes.size(); ++i) 
@@ -2901,45 +2902,17 @@ int CWeapon::GetSuitableAmmoTotal(bool use_item_to_spawn) const
 
 int CWeapon::GetCurrentTypeAmmoTotal() const
 {
-	int l_count = iAmmoElapsed;
-	if ( !m_pInventory )
+	if (!m_pInventory || m_ammoType >= m_ammoTypes.size())
+		return iAmmoElapsed;
+
+	const shared_str& section = m_ammoTypes[m_ammoType];
+	if (m_cachedAmmoSection != section || m_pInventory->ModifyFrame() >= m_dwAmmoCurrentCalcFrame)
 	{
-		return l_count;
+		iAmmoCurrent = GetAmmoCountByType(m_ammoType);
+		m_cachedAmmoSection = section;
+		m_dwAmmoCurrentCalcFrame = Device.dwFrame;
 	}
-
-	//чтоб не делать лишних пересчетов
-	if ( m_pInventory->ModifyFrame() <= m_dwAmmoCurrentCalcFrame )
-	{
-		return l_count + iAmmoCurrent;
-	}
-
-	m_dwAmmoCurrentCalcFrame = Device.dwFrame;
-	iAmmoCurrent = 0;
-
-	VERIFY( 0 <= m_ammoType && m_ammoType < m_ammoTypes.size() );
-	{
-		LPCSTR l_ammoType = m_ammoTypes[m_ammoType].c_str();
-
-		for(TIItemContainer::iterator l_it = m_pInventory->m_belt.begin(); m_pInventory->m_belt.end() != l_it; ++l_it) 
-		{
-			CWeaponAmmo *l_pAmmo = smart_cast<CWeaponAmmo*>(*l_it);
-
-			if(l_pAmmo && !xr_strcmp(l_pAmmo->cNameSect(), l_ammoType)) 
-			{
-				iAmmoCurrent = iAmmoCurrent + l_pAmmo->m_boxCurr;
-			}
-		}
-
-		for(TIItemContainer::iterator l_it = m_pInventory->m_ruck.begin(); m_pInventory->m_ruck.end() != l_it; ++l_it) 
-		{
-			CWeaponAmmo *l_pAmmo = smart_cast<CWeaponAmmo*>(*l_it);
-			if(l_pAmmo && !xr_strcmp(l_pAmmo->cNameSect(), l_ammoType)) 
-			{
-				iAmmoCurrent = iAmmoCurrent + l_pAmmo->m_boxCurr;
-			}
-		}
-	}
-	return l_count + iAmmoCurrent;
+	return iAmmoElapsed + iAmmoCurrent;
 }
 
 int CWeapon::GetAmmoCountByType(u32 type) const

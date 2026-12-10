@@ -5,6 +5,79 @@
 #include "../../xrEngine/igame_persistent.h"	// g_pGamePersistent (3D PiP lens-frame present suppression)
 #include "../../xrEngine/device.h"				// startup_stamp (startup profiling)
 
+#ifndef USE_DX10
+#include <winternl.h>
+#include <d3dkmthk.h>
+#endif
+
+static bool syncMovieFrame = false;
+
+void RequestMovieVSyncForFrame()
+{
+	syncMovieFrame = true;
+}
+
+#ifndef USE_DX10
+namespace
+{
+struct MovieVBlank
+{
+	HMONITOR monitor = nullptr;
+	D3DKMT_WAITFORVERTICALBLANKEVENT event{};
+	IDirect3DQuery9* frameComplete = nullptr;
+
+	void Reset()
+	{
+		_RELEASE(frameComplete);
+		if (event.hAdapter)
+		{
+			D3DKMT_CLOSEADAPTER adapter{event.hAdapter};
+			D3DKMTCloseAdapter(&adapter);
+		}
+		event = {};
+		monitor = nullptr;
+	}
+
+	void Wait(HWND window)
+	{
+		const HMONITOR display = MonitorFromWindow(window, MONITOR_DEFAULTTONULL);
+		if (display != monitor)
+		{
+			Reset();
+			monitor = display;
+			MONITORINFOEXW info{};
+			info.cbSize = sizeof(info);
+			if (display && GetMonitorInfoW(display, &info))
+			{
+				D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME adapter{};
+				wcscpy_s(adapter.DeviceName, info.szDevice);
+				if (D3DKMTOpenAdapterFromGdiDisplayName(&adapter) == 0)
+				{
+					event.hAdapter = adapter.hAdapter;
+					event.VidPnSourceId = adapter.VidPnSourceId;
+					HW.pDevice->CreateQuery(D3DQUERYTYPE_EVENT, &frameComplete);
+				}
+			}
+		}
+		if (!event.hAdapter || IsIconic(window)) return;
+
+		// D3D9 fixes the swap-chain interval at creation. Finish queued drawing,
+		// then wait for the output before submitting this movie frame.
+		if (frameComplete && SUCCEEDED(frameComplete->Issue(D3DISSUE_END)))
+		{
+			const DWORD start = GetTickCount();
+			while (frameComplete->GetData(nullptr, 0, D3DGETDATA_FLUSH) == S_FALSE && GetTickCount() - start < 8)
+				SwitchToThread();
+		}
+		if (D3DKMTWaitForVerticalBlankEvent(&event) != 0)
+			Reset();
+	}
+};
+
+MovieVBlank movieVBlank;
+}
+#endif
+
 dxRenderDeviceRender::dxRenderDeviceRender()
 	:	Resources(0)
 {
@@ -38,6 +111,9 @@ void dxRenderDeviceRender::updateGamma()
 
 void dxRenderDeviceRender::OnDeviceDestroy( BOOL bKeepTextures)
 {
+#ifndef USE_DX10
+	movieVBlank.Reset();
+#endif
 	m_WireShader.destroy();
 	m_SelectionShader.destroy();
 
@@ -58,6 +134,9 @@ void dxRenderDeviceRender::DestroyHW()
 
 void  dxRenderDeviceRender::Reset( HWND hWnd, u32 &dwWidth, u32 &dwHeight, float &fWidth_2, float &fHeight_2)
 {
+#ifndef USE_DX10
+	movieVBlank.Reset();
+#endif
 #ifdef DEBUG
 	_SHOW_REF("*ref -CRenderDevice::ResetTotal: DeviceREF:",HW.pDevice);
 #endif // DEBUG	
@@ -346,7 +425,8 @@ u32 dxRenderDeviceRender::GetCacheStatPolys()
 
 void dxRenderDeviceRender::Begin()
 {
-#ifndef	USE_DX10
+	syncMovieFrame = false;
+#ifndef USE_DX10
 	CHK_DX					(HW.pDevice->BeginScene());
 #endif	//	USE_DX10
 	RCache.OnFrameBegin		();
@@ -406,14 +486,14 @@ void dxRenderDeviceRender::End()
 	RImplementation.PresentBridgeLens();
 
 #ifdef	USE_DX10
-	if (psDeviceFlags.test(rsVSync)) {
-		HW.m_pSwapChain->Present(1, 0);
-	} else {
-		HW.m_pSwapChain->Present(0, 0);
-	}
+	HW.m_pSwapChain->Present((syncMovieFrame || psDeviceFlags.test(rsVSync)) ? 1 : 0, 0);
 #else	//	USE_DX10
 	CHK_DX				(HW.pDevice->EndScene());
 
+	if (syncMovieFrame && HW.DevPP.PresentationInterval == D3DPRESENT_INTERVAL_IMMEDIATE)
+		movieVBlank.Wait(HW.DevPP.hDeviceWindow);
+	else if (movieVBlank.monitor)
+		movieVBlank.Reset();
 	HW.pDevice->Present( NULL, NULL, NULL, NULL );
 #endif	//	USE_DX10
 	//HRESULT _hr		= HW.pDevice->Present( NULL, NULL, NULL, NULL );

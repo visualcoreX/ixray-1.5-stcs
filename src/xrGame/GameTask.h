@@ -111,6 +111,7 @@ public:
 	void					SetIconName_script		(LPCSTR _tex)				{m_icon_texture_name = _tex;}
 	void					SetMapHint_script		(LPCSTR _hint)				{m_map_hint = _hint;}
 
+	void					SetMapTimerSeconds		(int seconds);
 	void					SetMapLocation_script	(LPCSTR _mls)				{m_map_location = _mls;}
 	void					SetMapObjectID_script	(int _id)					{m_map_object_id = (u16)_id;}
 

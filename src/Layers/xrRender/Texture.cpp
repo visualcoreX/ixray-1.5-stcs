@@ -19,7 +19,8 @@ void fix_texture_name(LPSTR fn)
 	  (0==_stricmp(_ext,".tga")	||
 		0==_stricmp(_ext,".dds")	||
 		0==_stricmp(_ext,".bmp")	||
-		0==_stricmp(_ext,".ogm")	) )
+		0==_stricmp(_ext,".ogm")	||
+		0==_stricmp(_ext,".mp4")	) )
 		*_ext = 0;
 }
 

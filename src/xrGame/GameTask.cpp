@@ -104,6 +104,12 @@ void CGameTask::CreateMapLocation( bool on_load )
 	}
 }
 
+void CGameTask::SetMapTimerSeconds(int seconds)
+{
+	if (m_linked_map_location && m_linked_map_location->complex_spot())
+		m_linked_map_location->complex_spot()->SetTimerSeconds(seconds);
+}
+
 void CGameTask::RemoveMapLocations(bool notify)
 {
 	if ( m_linked_map_location && !notify)

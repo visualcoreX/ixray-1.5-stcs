@@ -1061,6 +1061,7 @@ protected:
 	int						iMagazineSize;		// size (in bullets) of magazine
 
 	//для подсчета в GetSuitableAmmoTotal
+	mutable shared_str		m_cachedAmmoSection; // empty for the all-types reserve count
 	mutable int				iAmmoCurrent;
 	mutable u32				m_dwAmmoCurrentCalcFrame;	//кадр на котором просчитали кол-во патронов
 	bool					m_bAmmoWasSpawned;
