@@ -286,28 +286,7 @@ function rewarder_give_reward(npc)
 		end
 	end
 
-	local amount_money = 0
-	local ancillary_item_table = {}
-
-	for _, reward in pairs (tm.rewards[community]) do
-		local reward_money_amount = reward.money
-		if reward_money_amount ~= nil then
-			if type(reward_money_amount) == "number" then
-				amount_money = amount_money + reward_money_amount
-			else
-				abort("[task_dialogs.rewarder_give_reward]: reward money amount is not a number!")
-			end
-		else
-			local reward_item_name = reward.item
-			if reward_item_name ~= nil then
-				if ancillary_item_table[reward_item_name] == nil then
-					ancillary_item_table[reward_item_name] = 1
-				else
-					ancillary_item_table[reward_item_name] = ancillary_item_table[reward_item_name] + 1
-				end
-			end
-		end
-	end
+	local amount_money, ancillary_item_table = task_manager.summarize_rewards(tm.rewards[community])
 
 	if amount_money ~= 0 then
 		dialogs.relocate_money(npc, amount_money, "in")

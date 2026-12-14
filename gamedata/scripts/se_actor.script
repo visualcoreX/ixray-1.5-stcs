@@ -29,7 +29,8 @@ function se_actor:STATE_Read(packet, size)
 	if editor() then
 		return
 	end
-	if db.actor == nil then
+	-- Main-menu previews read the actor's native data without starting ALife.
+	if db.actor == nil and alife() ~= nil then
 		set_save_marker(packet, "load", false, "se_actor")
 		task_manager.get_task_manager():load(packet)
 		sim_board.get_sim_board().id_generator:load(packet)
