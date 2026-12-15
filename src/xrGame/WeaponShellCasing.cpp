@@ -965,10 +965,26 @@ void CWeapon::gwr_ShellCasingFollow(u32 idx, bool force)
 			T.active	= false;
 		return;
 	}
+	float pose_dt = Device.fTimeDelta;
+	if (T.by_hand && !T.drop)
+	{
+		// The HUD pose is from the previous frame. UpdateTracks advances in whole
+		// game milliseconds, so slow motion can repeat a pose over several frames.
+		const u32 now = Device.dwTimeGlobal - Device.dwTimeDelta;
+		if (T.stage != 0 && Device.time_factor() < 1.f)
+		{
+			const u32 elapsed = now - T.pose_time;
+			// Accumulate a measurable step without consuming the previous sample.
+			if (elapsed < 4 && !force && !timeout) return;
+			pose_dt = float(elapsed) * 0.001f;
+		}
+		T.pose_time = now;
+	}
+
 	if (T.by_hand && T.stage != 2)
 	{
-		const bool still	= (T.stage == 1) && is_near && (Device.fTimeDelta > EPS_S)
-							&& (p.distance_to(T.pA) / Device.fTimeDelta < vr.x);
+		const bool still	= (T.stage == 1) && is_near && (pose_dt > EPS_S)
+							&& (p.distance_to(T.pA) / pose_dt < vr.x);
 		T.pA.set		(p);
 		T.frame			= Device.dwFrame;
 		if (still)		{ T.p0.set(p); T.stage = 2; }
@@ -990,11 +1006,11 @@ void CWeapon::gwr_ShellCasingFollow(u32 idx, bool force)
 	Fvector d;			d.set(0.f, 0.f, 0.f);
 	float len			= 0.f, speed = 0.f, off_axis = 0.f;
 	Fvector dir_world;	dir_world.set(0.f, 0.f, 0.f);
-	if (T.stage == 2 && is_near && Device.fTimeDelta > EPS_S)
+	if (T.stage == 2 && is_near && pose_dt > EPS_S)
 	{
 		d.sub			(p, T.pA);
 		len				= d.magnitude();
-		speed			= len / Device.fTimeDelta;
+		speed			= len / pose_dt;
 
 		// How far from its rest it is by now, across the barrel. The barrel is the model's own Z axis, taken
 		// into the parent bone's space by its bind pose -- not the line of sight: clearing a jam the hands
