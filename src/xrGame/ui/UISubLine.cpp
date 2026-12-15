@@ -104,5 +104,10 @@ void CUISubLine::Draw(CGameFont* pFont, float x, float y) const{
 	Fvector2			pos;
 	pos.set				(x, y);
 	UI()->ClientToScreenScaled(pos);
+	// The physical PDA compresses the full render target onto its display.
+	extern bool g_pda_rt_pass;
+	const float savedWidth = pFont->GetWidthScale();
+	if (g_pda_rt_pass) pFont->SetWidthScale(savedWidth * ui_core::design_aspect_scale());
 	pFont->Out			(pos.x, pos.y, "%s", m_text.c_str() );
+	if (g_pda_rt_pass) pFont->SetWidthScale(savedWidth);
 }

@@ -936,8 +936,8 @@ void CUICellContainer::Draw()
 
 	// calculate cell size in screen pixels
 	Fvector2 f_len, sp_len;
-	UI()->ClientToScreenScaled(f_len, float(CellSize().x), float(CellSize().y) );
-	UI()->ClientToScreenScaled(sp_len, float(CellsSpacing().x), float(CellsSpacing().y) );
+	UI()->ClientToScreenSize(f_len, float(CellSize().x), float(CellSize().y) );
+	UI()->ClientToScreenSize(sp_len, float(CellsSpacing().x), float(CellsSpacing().y) );
 
 	GetCellsInRange(tgt_cells,m_cells_to_draw);
 

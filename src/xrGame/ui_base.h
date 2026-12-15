@@ -58,7 +58,7 @@ class ui_core: public CDeviceResetNotifier
 	Fvector2		m_pp_scale_;
 	Fvector2		m_scale_;
 	Fvector2*		m_current_scale;
-	IC float		ClientToScreenScaledX			(float left)				{return left * m_current_scale->x;};
+	IC float		ClientToScreenScaledX			(float left)				{return (left + side_margin()) * horizontal_scale();};
 	IC float		ClientToScreenScaledY			(float top)					{return top * m_current_scale->y;};
 public:
 	xr_stack<Frect> m_Scissors;
@@ -68,8 +68,11 @@ public:
 	CFontManager*	Font							()							{return m_pFontManager;}
 	CUICursor*		GetUICursor						()							{return m_pUICursor;}
 
-	// How much wider than the design aspect (16:9) the display is: 1 at or below it. Art that is cut for
-	// that aspect and has to keep its shape -- the 2D scope picture -- is drawn 1/this as wide.
+	// The central 1024 units retain the 16:9 layout. Margins are in virtual units.
+	static float side_margin();
+	static float hud_margin();
+	float horizontal_scale() const;
+	void ClientToScreenSize(Fvector2& dest, float w, float h);
 	static float	design_aspect_scale				();
 
 	void			ClientToScreenScaled			(Fvector2& dest, float left, float top);

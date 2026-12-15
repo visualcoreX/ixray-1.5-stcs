@@ -97,10 +97,7 @@ sPoly2D* C2DFrustum::ClipPoly	(sPoly2D& S, sPoly2D& D) const
 	return dest;
 }
 
-// The aspect the UI art is drawn for. The layout files are _16 and the scope pictures are cut to fill a
-// 16:9 screen; anything wider stretches them, because the 1024x768 canvas is mapped to the screen on each
-// axis on its own (Sx = W/1024, Sy = H/768), so Sx/Sy -- and with it the shape of everything drawn -- is
-// the display's aspect. Nothing below 16:9 is touched.
+// Preserve legacy scaling through 16:9, then grow the virtual area on both sides.
 static const float UI_DESIGN_ASPECT = 16.0f/9.0f;
 
 float ui_core::design_aspect_scale()
@@ -110,6 +107,33 @@ float ui_core::design_aspect_scale()
 	const float a = float(Device.dwWidth) / h;
 	if (a <= UI_DESIGN_ASPECT + 0.01f)			return 1.0f;
 	return a / UI_DESIGN_ASPECT;
+}
+
+extern bool g_pda_rt_pass;
+float g_hud_width = 1.f;
+
+float ui_core::side_margin()
+{
+	// The physical PDA samples its own full render target.
+	return g_pda_rt_pass ? 0.f : (design_aspect_scale() - 1.f) * (UI_BASE_WIDTH * 0.5f);
+}
+
+float ui_core::hud_margin()
+{
+	return side_margin() * g_hud_width;
+}
+
+float ui_core::horizontal_scale() const
+{
+	return m_current_scale->x / (g_pda_rt_pass ? 1.f : design_aspect_scale());
+}
+
+void ui_core::ClientToScreenSize(Fvector2& dest, float w, float h)
+{
+	if (m_currentPointType == IUIRender::pttLIT)
+		dest.set(w, h);
+	else
+		dest.set(w * horizontal_scale(), ClientToScreenScaledY(h));
 }
 
 void ui_core::OnDeviceReset()
@@ -140,7 +164,7 @@ void ui_core::ClientToScreenScaled(Fvector2& src_and_dest)
 void ui_core::ClientToScreenScaledWidth(float& src_and_dest)
 {
 	if(m_currentPointType!=IUIRender::pttLIT)
-		src_and_dest		/= m_current_scale->x;
+		src_and_dest		/= (m_current_scale->x / design_aspect_scale());
 }
 
 void ui_core::ClientToScreenScaledHeight(float& src_and_dest)
@@ -157,7 +181,8 @@ void ui_core::AlignPixel(float src_and_dest)
 
 Frect ui_core::ScreenRect()
 {
-	static Frect R={0.0f, 0.0f, UI_BASE_WIDTH, UI_BASE_HEIGHT};
+	const float margin = side_margin();
+	Frect R={-margin, 0.0f, UI_BASE_WIDTH + margin, UI_BASE_HEIGHT};
 	return R;
 }
 
@@ -175,11 +200,11 @@ void ui_core::PushScissor(const Frect& r_tgt, bool overlapped)
 	if (!result.intersection(r_top,r_tgt))
 			result.set	(0.0f,0.0f,0.0f,0.0f);
 
-	if (!(result.x1>=0&&result.y1>=0&&result.x2<=UI_BASE_WIDTH&&result.y2<=UI_BASE_HEIGHT) )
+	if (!(result.x1>=-side_margin()&&result.y1>=0&&result.x2<=UI_BASE_WIDTH+side_margin()&&result.y2<=UI_BASE_HEIGHT) )
 	{
 		Msg("! r_tgt [%.3f][%.3f][%.3f][%.3f]", r_tgt.x1, r_tgt.y1, r_tgt.x2, r_tgt.y2);
 		Msg("! result [%.3f][%.3f][%.3f][%.3f]", result.x1, result.y1, result.x2, result.y2);
-		VERIFY(result.x1>=0&&result.y1>=0&&result.x2<=UI_BASE_WIDTH&&result.y2<=UI_BASE_HEIGHT);
+		VERIFY(result.x1>=-side_margin()&&result.y1>=0&&result.x2<=UI_BASE_WIDTH+side_margin()&&result.y2<=UI_BASE_HEIGHT);
 	}
 	m_Scissors.push		(result);
 
@@ -283,7 +308,7 @@ bool ui_core::is_widescreen()
 float ui_core::get_current_kx() {
 	float h = float(Device.dwHeight);
 	float w = float(Device.dwWidth);
-	float res = (h / w) / (UI_BASE_HEIGHT / UI_BASE_WIDTH);
+	float res = (h / w) * design_aspect_scale() / (UI_BASE_HEIGHT / UI_BASE_WIDTH);
 	return res;
 }
 
