@@ -678,6 +678,48 @@ bool CUIXmlInit::InitProgressShape(CUIXml& xml_doc, const char* path, int index,
     return true;
 }
 
+namespace
+{
+	// The night vision overlay belongs to the viewport, including after a mode switch.
+	class CUINightVisionOverlay final : public CUIStatic
+	{
+	public:
+		void Draw() override
+		{
+			SetWndRect(UI()->ScreenRect());
+			CUIStatic::Draw();
+		}
+	};
+
+	// Both aspect ratios use the same _16 XML. Windows can survive a mode switch.
+	class CUIInventorySidePanel final : public CUIStatic
+	{
+	public:
+		void Draw() override
+		{
+			if (ui_core::design_aspect_scale() == 1.f)
+				CUIStatic::Draw();
+		}
+	};
+
+	class CUIMenuSideBar final : public CUIStatic
+	{
+		float edge;
+		bool right;
+	public:
+		CUIMenuSideBar(float x, bool isRight) : edge(x), right(isRight) {}
+
+		void Draw() override
+		{
+			const float margin = ui_core::side_margin();
+			if (margin <= 0.f) return;
+			const float x = right ? edge : edge - margin;
+			SetWndRect(Frect().set(x, 0.f, x + margin, UI_BASE_HEIGHT));
+			CUIStatic::Draw();
+		}
+	};
+}
+
 CUIXmlInit::StaticsVec CUIXmlInit::InitAutoStaticGroup(CUIXml& xml_doc, LPCSTR path, int index, CUIWindow* pParentWnd)
 {
 	int items_num						= xml_doc.GetNodesNum(path, index, "auto_static");
@@ -688,16 +730,43 @@ CUIXmlInit::StaticsVec CUIXmlInit::InitAutoStaticGroup(CUIXml& xml_doc, LPCSTR p
 
 	CUIStatic* pUIStatic				= NULL;
 	string64							sname;
+	bool hasEdge[2] = {};
+	float edge[2] = {};
 	for(int i=0; i<items_num; i++)
 	{
-		pUIStatic						= xr_new<CUIStatic>();
-		InitStatic						(xml_doc, "auto_static", i, pUIStatic);
-		xr_sprintf							(sname,"auto_static_%d", i);
-		pUIStatic->SetWindowName		(sname);
+		XML_NODE* node = xml_doc.NavigateToNode("auto_static", i);
+		LPCSTR texture = xml_doc.Read(node, "texture", 0, "");
+		const bool panel = texture && (strstr(texture, "invw10_") || strstr(texture, "pdaw10_"));
+		if (texture && !xr_strcmp(texture, "ui_gwr_nv_screen_mask"))
+			pUIStatic = xr_new<CUINightVisionOverlay>();
+		else
+			pUIStatic = panel ? xr_new<CUIInventorySidePanel>() : xr_new<CUIStatic>();
+		InitStatic(xml_doc, "auto_static", i, pUIStatic);
+		xr_sprintf(sname, "auto_static_%d", i);
+		pUIStatic->SetWindowName(sname);
+		if (!panel && texture && (strstr(texture, "w10_l") || strstr(texture, "w10_r")))
+		{
+			const int side = strstr(texture, "w10_r") ? 1 : 0;
+			hasEdge[side] = true;
+			edge[side] = side ? pUIStatic->GetWndRect().x2 : pUIStatic->GetWndRect().x1;
+		}
 		pUIStatic->SetAutoDelete		(true);
 		pParentWnd->AttachChild			(pUIStatic);
 		tmpVec.push_back				(pUIStatic);
 		pUIStatic						= NULL;
+	}
+
+	// Draw after the background video so its overscan stays hidden.
+	for (int side = 0; side < 2; ++side)
+	{
+		if (!hasEdge[side]) continue;
+		CUIStatic* bar = xr_new<CUIMenuSideBar>(edge[side], side == 1);
+		bar->SetAutoDelete(true);
+		bar->InitTexture("intro\\intro_back");
+		bar->SetTextureColor(color_rgba(0, 0, 0, 255));
+		bar->SetStretchTexture(true);
+		bar->Enable(false);
+		pParentWnd->AttachChild(bar);
 	}
 
 	xml_doc.SetLocalRoot				(_stored_root);

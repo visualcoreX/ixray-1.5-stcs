@@ -152,7 +152,14 @@ void CUISequenceSimpleItem::Load(CUIXml* xml, int idx)
 		_si->m_wnd					= smart_cast<CUIStatic*>(find_child_window(m_UIWindow, sname)); VERIFY(_si->m_wnd);
 		_si->m_wnd->SetTextComplexMode(true);
 		_si->m_wnd->Show			(false);
-		if(UI()->is_widescreen())
+		// The animated black cover must reach both edges, including the space
+		// outside the centered 16:9 tutorial canvas. Keep other images unchanged.
+		XML_NODE* node = xml->NavigateToNode("auto_static", i);
+		LPCSTR texture = xml->Read(node, "texture", 0, "");
+		if (ui_core::side_margin() > 0.f && texture && !xr_strcmp(texture, "intro\\intro_back")
+			&& _si->m_wnd->GetWidth() >= UI_BASE_WIDTH && _si->m_wnd->GetHeight() >= UI_BASE_HEIGHT)
+			_si->m_wnd->SetWndRect(UI()->ScreenRect());
+		else if (UI()->is_widescreen())
 			_si->m_wnd->SetWidth(_si->m_wnd->GetWidth()/1.2f);
 
 		xml->SetLocalRoot			(_sr);
