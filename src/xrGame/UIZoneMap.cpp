@@ -91,9 +91,23 @@ void CUIZoneMap::Render			()
 	{
 		return;
 	}
+	const float margin = ui_core::hud_margin();
+	const Fvector2 frame = m_clipFrame.GetWndPos();
+	const Fvector2 back = m_background.GetWndPos();
+	m_clipFrame.SetWndPos(Fvector2().set(frame.x - margin, frame.y));
+	m_background.SetWndPos(Fvector2().set(back.x - margin, back.y));
+	// The map caches an absolute scissor separately from its parent frame.
+	// Restore it after drawing so SetActivePoint and marker updates use layout space.
+	const Frect layoutClip = m_activeMap->GetClipperRect();
+	Frect drawClip;
+	m_clipFrame.GetAbsoluteRect(drawClip);
+	m_activeMap->SetClipRect(drawClip);
 	m_clipFrame.Draw	();
+	m_activeMap->SetClipRect(layoutClip);
 	m_background.Draw	();
 	m_compass.Draw		();
+	m_clipFrame.SetWndPos(frame);
+	m_background.SetWndPos(back);
 }
 
 void CUIZoneMap::Update()

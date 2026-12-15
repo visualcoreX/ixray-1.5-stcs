@@ -82,7 +82,7 @@ public:
 			void	InitFromXml			( CUIXml& xml, LPCSTR path );
 			void	Load_section		();
 	virtual void	Update				();
-//	virtual void	Draw				();
+	virtual void	Draw				() override;
 
 			void	on_connected		();
 			void	reset_ui			();

@@ -189,6 +189,13 @@
 			<options_item entry="discord_rpc" group="mm_opt_video"/>
 		</check_discord_rpc>
 
+		<cap_hud_width x="20" y="290" width="170" height="21">
+			<text font="letterica16" color="ui_6" vert_align="c">ui_mm_hud_width</text>
+		</cap_hud_width>
+		<track_hud_width x="194" y="290" width="261" height="21" step="0.05">
+			<options_item entry="hud_width" group="mm_opt_video"/>
+		</track_hud_width>
+
 		<btn_advanced x="0" y="335" width="111" height="29">
 			<text align="c" font="letterica16" r="227" g="199" b="178">ui_mm_advanced</text>
 			<texture>ui_button_ordinary</texture>
