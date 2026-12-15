@@ -379,6 +379,13 @@ void CRenderTarget::End		()
 			RCache.set_ca	("m_pp_droplets", i, dr.x, dr.y, dr.z, dr.w);
 		}
 	}
+	if (bDistort)
+	{
+		static shared_str menuScale = "menu_distort_scale";
+		const float aspect = float(Device.dwWidth) / float(Device.dwHeight);
+		const float scale = _menu_pp && aspect > 16.f / 9.f + 0.01f ? (16.f / 9.f) / aspect : 1.f;
+		RCache.set_c(menuScale, scale, 0.f, 0.f, 0.f);
+	}
 	static	shared_str	s_brightness	= "c_brightness";
 	RCache.set_c		(s_brightness,p_brightness.x,p_brightness.y,p_brightness.z,0);
 	RCache.set_Geometry	(g_postprocess);
