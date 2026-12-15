@@ -1224,20 +1224,7 @@ end
 
 function CGetRewardTask:change_description(tm) -- called 5th
 
-	local amount_money = 0
-	local ancillary_item_table = {}
-
-	for k, reward in pairs (tm.rewards[self.community]) do
-		if reward.money ~= nil then
-			amount_money = amount_money + reward.money
-		elseif reward.item ~= nil then
-			if ancillary_item_table[reward.item] == nil then
-				ancillary_item_table[reward.item] = 1
-			else
-				ancillary_item_table[reward.item] = ancillary_item_table[reward.item] + 1
-			end
-		end
-	end
+	local amount_money, ancillary_item_table = task_manager.summarize_rewards(tm.rewards[self.community])
 
 	local s = ""
 
@@ -1301,11 +1288,13 @@ function CGetRewardTask:check_task(tm) -- called 6th
 		return
 	end
 
-	if tm.rewards[self.community] == nil then
+	local rewards = tm.rewards[self.community]
+	if rewards == nil then
 		self.last_check_task = "complete"
+		return
 	end
 
-	if #tm.rewards[self.community] == 0 then
+	if #rewards == 0 then
 		self.last_check_task = "complete"
 	end
 

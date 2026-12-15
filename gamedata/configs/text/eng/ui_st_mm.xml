@@ -821,4 +821,5 @@
 	<string id="ui_mm_first_person_death">
 		<text>First-person death</text>
 	</string>
+	<string id="ui_mm_hud_width"><text>HUD width (21:9+)</text></string>
 </string_table>

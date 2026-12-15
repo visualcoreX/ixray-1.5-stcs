@@ -35,6 +35,8 @@ function opt_video:InitControls(x, y, xml, handler)
 	-- (discord_rpc, on by default). Presentation again, like the three above.
 	xml:InitStatic					("tab_video:cap_discord_rpc",		self)
 	xml:InitCheck					("tab_video:check_discord_rpc",		self)
+	xml:InitStatic("tab_video:cap_hud_width", self)
+	xml:InitTrackBar("tab_video:track_hud_width", self)
 
 	xml:InitStatic					("tab_video:cap_brightness",		self)
 	xml:InitTrackBar				("tab_video:track_brightness",		self)

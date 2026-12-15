@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "UIHudStatesWnd.h"
+#include "../../Include/xrRender/UIRender.h"
+#include "../../Include/xrRender/UIShader.h"
 
 #include "../Actor.h"
 #include "../ActorCondition.h"
@@ -99,6 +101,125 @@ ALife::EInfluenceType CUIHudStatesWnd::get_indik_type( ALife::EHitType hit_type 
 		NODEFAULT;
 	}
 	return iz_type;
+}
+
+// Pitch in height-based units. Reserve the seventh slot for temporary intoxication.
+float hud_indicator_pitch()
+{
+	// Both 2560x1080 and 3440x1440 are sold as 21:9. Keep the 0.2
+	// switch for both, then preserve the 3440x1440 gap on wider displays.
+	const float referenceMargin = UI_BASE_WIDTH * 0.5f * (3440.f / 1440.f / (16.f / 9.f) - 1.f);
+	const float margin = ui_core::side_margin();
+	const float space = margin - ui_core::hud_margin();
+	if (space + 0.0001f < 0.8f * _min(margin, referenceMargin)) return 0.f;
+	return _min(30.f, space / (7.f * 0.75f));
+}
+
+// Keep the artwork upright. Convert horizontal dimensions to the 16:9 UI canvas.
+void place_hud_indicator(CUIStatic* item, int slot, bool glyph, float pitch)
+{
+	const float size = (glyph ? 22.f : 28.f) * pitch / 30.f;
+	const float cx = UI_BASE_WIDTH + ui_core::hud_margin() + (slot + 0.5f) * pitch * 0.75f;
+	const float cy = UI_BASE_HEIGHT - 20.f * pitch / 30.f;
+	Fvector2 origin = {};
+	if (item->GetParent()) item->GetParent()->GetAbsolutePos(origin);
+	item->SetWndSize(Fvector2().set(size * 0.75f, size));
+	item->SetWndPos(Fvector2().set(cx - origin.x - size * 0.375f, cy - origin.y - size * 0.5f));
+}
+
+void CUIHudStatesWnd::Draw()
+{
+	// The original vertical rail only looks complete against the screen edge.
+	if (ui_core::side_margin() - ui_core::hud_margin() <= EPS_S)
+	{
+		inherited::Draw();
+		return;
+	}
+
+	const float pitch = hud_indicator_pitch();
+	m_back_v->SetCustomDraw(true);
+	if (pitch > 0.f)
+	{
+		// Tuck the horizontal rail under the gauge.
+		const Frect rail = m_back_v->GetWndRect();
+		const float thickness = 23.f * pitch / 30.f;
+		const float overlap = 22.f;
+		const float length = 7.f * pitch + overlap;
+		const float cx = GetWidth() + (length * 0.5f - overlap) * 0.75f;
+		const float cy = GetHeight() - thickness * 0.5f;
+		m_back_v->SetWndSize(Fvector2().set(thickness, length));
+		m_back_v->SetWndPos(Fvector2().set(cx - thickness * 0.5f, cy - length * 0.5f));
+		m_back_v->EnableHeading(true);
+		m_back_v->SetHeading(-PI_DIV_2);
+		m_back_v->Draw();
+		m_back_v->EnableHeading(false);
+		m_back_v->SetHeading(0.f);
+		m_back_v->SetWndRect(rail);
+	}
+
+	// Trace the gauge silhouette in the original 266 x 121 atlas region.
+	// Below the cable, omit the 8-texel upright until it meets the curved rim.
+	m_back->SetCustomDraw(true);
+	Frect body;
+	m_back->GetAbsoluteRect(body);
+	UI()->ClientToScreenScaled(body.lt);
+	UI()->ClientToScreenScaled(body.rb);
+	const Frect uv = m_back->GetOriginalRect();
+	UIRender->SetShader(*m_back->GetShader());
+	Fvector2 atlas;
+	UIRender->GetActiveTextureResolution(atlas);
+	UIRender->StartPrimitive(7 * 6, IUIRender::ptTriList, UI()->m_currentPointType);
+	auto vertex = [&](float x, float y)
+	{
+		const float u = x / 266.f;
+		const float v = y / 121.f;
+		UIRender->PushPoint(body.x1 + u * body.width() - 0.5f, body.y1 + v * body.height() - 0.5f,
+			0, m_back->GetColor(), (uv.x1 + u * uv.width()) / atlas.x, (uv.y1 + v * uv.height()) / atlas.y);
+	};
+	auto band = [&](float top, float bottom, float upperRight, float lowerRight)
+	{
+		vertex(0, top); vertex(upperRight, top); vertex(lowerRight, bottom);
+		vertex(0, top); vertex(lowerRight, bottom); vertex(0, bottom);
+	};
+	band(0, 13, 244, 244);
+	// Round the shoulder from the cable into the sloping rim.
+	band(13, 16, 244, 248);
+	band(16, 21, 248, 252);
+	band(21, 26, 252, 255);
+	band(26, 32, 255, 258);
+	band(32, 56, 258, 266);
+	band(56, 121, 266, 266);
+	UIRender->FlushPrimitive();
+
+	// Keep the vertical icons in their XML positions until the row takes over.
+	if (pitch <= 0.f)
+	{
+		inherited::Draw();
+		m_back_v->SetCustomDraw(false);
+		m_back->SetCustomDraw(false);
+		return;
+	}
+
+	CUIStatic* parts[] = {
+		m_resist_back[ALife::infl_rad], m_indik[ALife::infl_rad],
+		m_resist_back[ALife::infl_fire], m_indik[ALife::infl_fire],
+		m_resist_back[ALife::infl_acid], m_indik[ALife::infl_acid],
+		m_resist_back[ALife::infl_psi], m_indik[ALife::infl_psi],
+		m_resist_back_starvation, m_ind_starvation};
+	Frect saved[sizeof(parts) / sizeof(parts[0])];
+	int index = 0;
+	for (auto part : parts)
+	{
+		saved[index] = part->GetWndRect();
+		place_hud_indicator(part, index / 2, index % 2 == 1, pitch);
+		++index;
+	}
+	inherited::Draw();
+	m_back_v->SetCustomDraw(false);
+	m_back->SetCustomDraw(false);
+	index = 0;
+	for (auto part : parts)
+		part->SetWndRect(saved[index++]);
 }
 
 void CUIHudStatesWnd::InitFromXml( CUIXml& xml, LPCSTR path )
@@ -278,7 +399,7 @@ void CUIHudStatesWnd::DrawWarningsOnly()
 	const float	margin	= 14.0f;		// from both screen edges, in the 1024x768 ui space
 	const float	gap		= 4.0f;			// between neighbours
 
-	m_warn_row_left = UI_BASE_WIDTH - margin;	// nothing drawn -> the row is empty, start at the edge
+	m_warn_row_left = UI_BASE_WIDTH + ui_core::hud_margin() - margin;	// nothing drawn -> the row is empty, start at the edge
 	if ( !cnt )		return;
 
 	// Laid out in a ROW along the bottom-right corner rather than in the column's usual vertical
@@ -292,7 +413,7 @@ void CUIHudStatesWnd::DrawWarningsOnly()
 	Fvector2	saved_plate[ALife::infl_max_count + 1];
 	Fvector2	saved_glyph[ALife::infl_max_count + 1];
 
-	float x = UI_BASE_WIDTH - margin;
+	float x = UI_BASE_WIDTH + ui_core::hud_margin() - margin;
 	for ( int i = cnt - 1; i >= 0; --i )	// filled right to left, so the order stays left to right
 	{
 		CUIStatic* g = glyph[i];

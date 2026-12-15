@@ -71,6 +71,8 @@ void CUISequenceVideoItem::Load(CUIXml* xml, int idx)
 		m_wnd_bg									= xr_new<CUIStatic>();
 		m_wnd_bg->SetAutoDelete						(false);
 		CUIXmlInit::InitStatic						(*xml, "background", 0, m_wnd_bg);
+		if (ui_core::side_margin() > 0.f && m_wnd_bg->GetWidth() == UI_BASE_WIDTH)
+			m_wnd_bg->SetWndRect(UI()->ScreenRect());
 	}
 	m_wnd											= xr_new<CUIStatic>();
 	m_wnd->SetAutoDelete							(false);
@@ -157,10 +159,9 @@ void CUISequenceVideoItem::OnRender()
 			m_wnd->SetOriginalRect(rect);
 			if (!m_fullScreen)
 			{
-				Fvector2 screenSize;
-				UI()->ClientToScreenScaled(screenSize, UI_BASE_WIDTH, UI_BASE_HEIGHT);
+				const Fvector2 screenSize = Fvector2().set(float(Device.dwWidth), float(Device.dwHeight));
 				const float aspectRatio = (size.x / size.y) / (screenSize.x / screenSize.y);
-				m_wnd->SetWndSize(Fvector2().set(UI_BASE_WIDTH * _min(1.0f, aspectRatio),
+				m_wnd->SetWndSize(Fvector2().set(UI()->ScreenRect().width() * _min(1.0f, aspectRatio),
 					UI_BASE_HEIGHT * _min(1.0f, 1.0f / aspectRatio)));
 			}
 		}

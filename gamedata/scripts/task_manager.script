@@ -2,6 +2,22 @@
 
 local random_task = nil
 
+-- A reserved faction count distinguishes grouped rewards from legacy saves.
+local grouped_rewards_marker = 255
+
+function summarize_rewards(rewards)
+	local money = 0
+	local items = {}
+	for _, reward in ipairs(rewards) do
+		if reward.money ~= nil then
+			money = money + reward.money
+		elseif reward.item ~= nil then
+			items[reward.item] = (items[reward.item] or 0) + (reward.count or 1)
+		end
+	end
+	return money, items
+end
+
 class "CRandomTask"
 
 function CRandomTask:__init()
@@ -148,22 +164,28 @@ function CRandomTask:save(packet)
 	self.id_generator:save(packet)
 
 	n = 0
-	for k in pairs (self.rewards) do
+	for _ in pairs (self.rewards) do
 		n = n + 1
 	end
 
-	packet:w_u8(n)
+	if n == 0 then
+		packet:w_u8(0)
+	else
+		packet:w_u8(grouped_rewards_marker)
+		packet:w_u16(n)
+		for community, rewards in pairs (self.rewards) do
+			local money, items = summarize_rewards(rewards)
+			local num_items = 0
+			for _ in pairs (items) do
+				num_items = num_items + 1
+			end
 
-	for k, v in pairs (self.rewards) do
-		packet:w_stringZ(k)
-		packet:w_u8(#v)
-		for kk, vv in pairs (v) do
-			if vv.money ~= nil then
-				packet:w_bool(true)
-				packet:w_u16(vv.money)
-			else
-				packet:w_bool(false)
-				packet:w_stringZ(vv.item)
+			packet:w_stringZ(community)
+			packet:w_u32(money)
+			packet:w_u16(num_items)
+			for item, count in pairs (items) do
+				packet:w_stringZ(item)
+				packet:w_u32(count)
 			end
 		end
 	end
@@ -260,19 +282,32 @@ function CRandomTask:load(reader)
 	self.id_generator:load(reader)
 
 	local rewards = self.rewards
+	local communities = reader:r_u8()
+	local grouped = communities == grouped_rewards_marker
+	if grouped then
+		communities = reader:r_u16()
+	end
 
-	for i = 1, reader:r_u8() do
+	for i = 1, communities do
 		local community = reader:r_stringZ()
-		local num = reader:r_u8()
 		local rewards_by_community = {}
-		for j = 1, num do
-			local is_money = reader:r_bool()
-			if is_money then
-				local amount = reader:r_u16()
-				rewards_by_community[j] = {money = amount}
-			else
-				local item_name = reader:r_stringZ()
-				rewards_by_community[j] = {item = item_name}
+		if grouped then
+			local money = reader:r_u32()
+			if money ~= 0 then
+				rewards_by_community[1] = {money = money}
+			end
+			for j = 1, reader:r_u16() do
+				local item = reader:r_stringZ()
+				local count = reader:r_u32()
+				table.insert(rewards_by_community, {item = item, count = count})
+			end
+		else
+			for j = 1, reader:r_u8() do
+				if reader:r_bool() then
+					rewards_by_community[j] = {money = reader:r_u16()}
+				else
+					rewards_by_community[j] = {item = reader:r_stringZ()}
+				end
 			end
 		end
 		rewards[community] = rewards_by_community

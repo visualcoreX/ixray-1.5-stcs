@@ -821,4 +821,5 @@
 	<string id="ui_mm_legs">
 		<text>Тело от первого лица</text>
 	</string>
+	<string id="ui_mm_hud_width"><text>Ширина HUD (21:9+)</text></string>
 </string_table>

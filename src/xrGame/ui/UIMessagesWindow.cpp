@@ -163,5 +163,10 @@ void CUIMessagesWindow::SetChatOwner(game_cl_GameState* owner)
 
 void CUIMessagesWindow::Update()
 {
+	// Move the parent so the log, its scissor and existing messages share
+	// the quick-slot anchor while retaining the inset from messages_window.xml.
+	if (IsGameTypeSingle())
+		SetWndPos(Fvector2().set(-ui_core::hud_margin(), GetWndPos().y));
+
 	CUIWindow::Update();
 }

@@ -213,6 +213,11 @@ function gunsl_thirst_indicator:__init() super()
 	self.home_iback = vector2():set(self.back_intox:GetWndPos().x,  self.back_intox:GetWndPos().y)
 	self.home_imain = vector2():set(self.main_intox:GetWndPos().x,  self.main_intox:GetWndPos().y)
 	self.in_corner = false
+	self.row_items = {self.back_static, self.main_static, self.back_intox, self.main_intox}
+	self.home_sizes = {}
+	for i, item in ipairs(self.row_items) do
+		self.home_sizes[i] = vector2():set(item:GetWidth(), item:GetHeight())
+	end
 end
 
 -- Where the skull comes on. Gunslinger's own threshold, and it sits just under the 1.0 at which the
@@ -289,12 +294,24 @@ function gunsl_thirst_indicator:Update()
 	self.back_intox:Show(shown_intox)
 	self.main_intox:Show(shown_intox)
 
-	if not (shown or shown_intox) then
-		self:place(false)
-		return
+	if not (shown or shown_intox) then return end
+	self:SetWndPos(vector2():set(hud and level.hud_margin() or 0, 0))
+	local pitch = hud and level.hud_indicator_pitch() or 0
+	if pitch > 0 then
+		for i, item in ipairs(self.row_items) do
+			level.place_hud_indicator(item, i <= 2 and 5 or 6, i % 2 == 0, pitch)
+		end
+		self.horizontal = true
+	else
+		if self.horizontal then
+			for i, item in ipairs(self.row_items) do
+				item:SetWndSize(self.home_sizes[i])
+			end
+			self.horizontal = false
+			self.in_corner = true -- restore XML positions before returning to the column
+		end
+		self:place(not hud, shown, shown_intox)
 	end
-	-- with the hud up they belong in the column; with the hud down, in the corner row
-	self:place(not hud, shown, shown_intox)
 
 	if not shown then return end
 
