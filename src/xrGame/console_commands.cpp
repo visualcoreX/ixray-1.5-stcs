@@ -2670,6 +2670,8 @@ CMD4(CCC_Integer,			"hit_anims_tune",						&tune_hit_anims,		0, 1);
 	CMD3(CCC_Mask,			"g_reload_in_sprint",	&psActorFlags,	AF_RELOAD_IN_SPRINT);
 	// "First-person death" checkbox in the gameplay options. ON by default.
 	psActorFlags.set(AF_FIRST_PERSON_DEATH, true);
+	extern float g_hud_width;
+	CMD4(CCC_Float, "hud_width", &g_hud_width, 0.f, 1.f);
 	CMD3(CCC_Mask,			"g_first_person_death",	&psActorFlags,	AF_FIRST_PERSON_DEATH);
 	// "First-person body" checkbox in the ADVANCED video options. OFF by default.
 	psActorFlags.set(AF_LEGS, false);

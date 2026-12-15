@@ -272,7 +272,27 @@ void CUIMainIngameWnd::Draw()
 
 	UpdateQuickSlots();
 
+	// Keep the XML coordinates intact for updates and for the hidden-HUD warning row.
+	const float margin = ui_core::hud_margin();
+	auto shift = [this](float dx)
+	{
+		auto moveX = [](CUIWindow* window, float delta)
+		{
+			if (!window) return;
+			Fvector2 pos = window->GetWndPos();
+			pos.x += delta;
+			window->SetWndPos(pos);
+		};
+		moveX(m_ui_hud_states, dx);
+		moveX(m_UIIcons, dx);
+		moveX(&UIStaticDiskIO, dx);
+		for (auto icon : m_quick_icons) moveX(icon, -dx);
+		for (auto key : m_quick_keys) moveX(key, -dx);
+		for (auto& icon : m_FlashingIcons) moveX(icon.second, -dx);
+	};
+	if (margin) shift(margin);
 	CUIWindow::Draw();
+	if (margin) shift(-margin);
 
 	// The difficulty rule lives in CUIZoneMap::Render itself -- the inventory draws the minimap through
 	// its own path (CUIActorMenu -> DrawZoneMap), so a gate here would only cover half the cases.

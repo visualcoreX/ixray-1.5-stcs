@@ -5149,24 +5149,14 @@ void CWeapon::ApplyScopeUIMotion()
 	clamp	(ox, -mx, mx);
 	clamp	(oy, -my, my);
 
-	// ULTRA-WIDE. The 1024x768 canvas is stretched to the display on each axis separately, so the shape
-	// of everything drawn IS the display's aspect: past 16:9 -- what this art is cut for -- the eyepiece
-	// is pulled into an oval and the body with it. Undo exactly that much width here, in ui units, where
-	// a rectangle means one thing: the picture keeps its height and is drawn 1/k as wide about the
-	// centre, so it stays centred and round, and the world shows past its sides. 1 at or below 16:9, so
-	// nothing on an ordinary display changes by a single pixel.
-	// It is NOT done by offsetting the ui->screen transform: CUIStaticItem::Render converts the position
-	// and CUICustomItem::Render converts the rect's own corners with the SAME call before adding them
-	// together, so an additive term there lands twice and the picture walks sideways.
-	const float wide_k = 1.f / ui_core::design_aspect_scale();
-
+	// ui_core already centers the 16:9 canvas on wider displays.
 	u32 i = 0;
 	for (auto it = lst.begin(); it != lst.end() && i < m_scope_ui_base.size(); ++it, ++i)
 	{
 		const Frect& b = m_scope_ui_base[i];
 		Frect r;
-		r.x1 = cx + ((b.x1 - cx) * s + ox) * wide_k;
-		r.x2 = cx + ((b.x2 - cx) * s + ox) * wide_k;
+		r.x1 = cx + ((b.x1 - cx) * s + ox);
+		r.x2 = cx + ((b.x2 - cx) * s + ox);
 		r.y1 = cy + (b.y1 - cy) * s + oy;	r.y2 = cy + (b.y2 - cy) * s + oy;
 		(*it)->SetWndRect(r);
 	}

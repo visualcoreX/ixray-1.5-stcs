@@ -388,6 +388,10 @@ void CUILines::Draw(float x, float y){
 		text_pos.x = x + GetIndentByAlign();
 		text_pos.y = y + GetVIndentByAlign();
 		UI()->ClientToScreenScaled(text_pos);
+		// The physical PDA compresses the full render target onto its display.
+		extern bool g_pda_rt_pass;
+		const float savedWidth = m_pFont->GetWidthScale();
+		if (g_pda_rt_pass) m_pFont->SetWidthScale(savedWidth * ui_core::design_aspect_scale());
 
 		if (uFlags.test(flPasswordMode))
 		{
@@ -411,6 +415,7 @@ void CUILines::Draw(float x, float y){
 			}else
 				m_pFont->Out(text_pos.x, text_pos.y, "%s", m_text.c_str());
 		}
+		if (g_pda_rt_pass) m_pFont->SetWidthScale(savedWidth);
 	}
 	else
 	{

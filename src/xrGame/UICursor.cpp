@@ -115,23 +115,28 @@ void CUICursor::UpdateCursorPosition()
 		vPos.x		= (float)p.x * (UI_BASE_WIDTH/(float)Device.dwWidth);
 		vPos.y		= (float)p.y * (UI_BASE_HEIGHT/(float)Device.dwHeight);
 	}
+	// Clamp in normalized window coordinates before expanding into the side margins.
 	clamp			(vPos.x, 0.f, UI_BASE_WIDTH);
+	if (!gwr_pda_owns_cursor())
+		vPos.x = (vPos.x - 512.f) * ui_core::design_aspect_scale() + 512.f;
 	clamp			(vPos.y, 0.f, UI_BASE_HEIGHT);
 }
 
 void CUICursor::SetUICursorPosition(Fvector2 pos)
 {
 	vPos		= pos;
+	const float clientX = gwr_pda_owns_cursor() ? pos.x :
+		(pos.x - 512.f) / ui_core::design_aspect_scale() + 512.f;
 	POINT		p;
 	RECT		rc;
 	if (pointer_screen_rect(rc))
 	{
-		p.x		= rc.left + iFloor(vPos.x * float(rc.right  - rc.left) / UI_BASE_WIDTH );
+		p.x		= rc.left + iFloor(clientX * float(rc.right  - rc.left) / UI_BASE_WIDTH );
 		p.y		= rc.top  + iFloor(vPos.y * float(rc.bottom - rc.top ) / UI_BASE_HEIGHT);
 	}
 	else
 	{
-		p.x		= iFloor(vPos.x / (UI_BASE_WIDTH/(float)Device.dwWidth));
+		p.x		= iFloor(clientX / (UI_BASE_WIDTH/(float)Device.dwWidth));
 		p.y		= iFloor(vPos.y / (UI_BASE_HEIGHT/(float)Device.dwHeight));
 	}
 

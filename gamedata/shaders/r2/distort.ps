@@ -1,4 +1,5 @@
 #include "common.h"
+uniform float4 screen_res;
 
 struct 	v2p
 {
@@ -14,6 +15,9 @@ float4 	main	( v2p I )	: COLOR
 {
 	float2 	distort	= tex2D		(s_distort, I.tc);
 	float2	offset	= (distort.xy-0.5f)*def_distort;
+	// Match the magnifier displacement to the centered menu canvas.
+	if (screen_res.x > screen_res.y * (16.0f / 9.0f + 0.01f))
+		offset.x *= (16.0f / 9.0f) * screen_res.y * screen_res.z;
 	float3	image 	= tex2D		(s_base,	I.tc + offset);
 
 	// out

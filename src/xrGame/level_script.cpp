@@ -28,6 +28,9 @@
 #include "HUDManager.h"
 #include "ui/UIMainIngameWnd.h"		// hud_warn_row_left: where the corner warning row ends
 #include "ui/UIHudStatesWnd.h"
+#include "ui/UIStatic.h"
+extern float hud_indicator_pitch();
+extern void place_hud_indicator(CUIStatic*, int, bool, float);
 #include "script_engine.h"
 #include "game_cl_single.h"
 #include "game_sv_single.h"
@@ -933,6 +936,9 @@ void CLevel::script_register(lua_State *L)
 		def("show_indicators",					show_indicators),
 		def("indicators_shown",					indicators_shown),
 		def("hud_drawn",						hud_drawn),
+		def("hud_margin", ui_core::hud_margin),
+		def("hud_indicator_pitch", hud_indicator_pitch),
+		def("place_hud_indicator", place_hud_indicator),
 		def("hud_warn_row_left",				hud_warn_row_left),
 		def("set_actor_invulnerable",			set_actor_invulnerable),
 		def("actor_crouch",						actor_crouch),

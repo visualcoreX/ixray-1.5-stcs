@@ -483,6 +483,7 @@ public:
 		float		sA;				// a frame ago: a dropped magazine leaves with these
 		Fmatrix		mA;
 		Fvector		wA;				// ...and how fast it was turning then (model space; a dropped magazine keeps it)
+		u32			pose_time;	// game time of the last sampled HUD animation pose
 		u32			launch_time;	// the time that pose was the bone's (a dropped magazine's spawn catches up from it)
 		u32			hold_mark;		// CShellCasing::Spawned() at the throw: the bone stays on until that changes
 		u32			hold_until;		// ...or until then; 0 = not held

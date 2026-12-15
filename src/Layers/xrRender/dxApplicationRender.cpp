@@ -70,6 +70,17 @@ void dxApplicationRender::load_draw_internal(CApplication &owner)
 	bool	b_16x9				= b_ws && ((_w/_h)>1.77f);
 	float	ws_k				= (b_16x9) ? 0.75f : 0.8333f;	//16:9 or 16:10
 
+	const bool ultrawide = _w / _h > 16.f / 9.f + 0.01f;
+	const float margin = ultrawide ? (_w - _h * (16.f / 9.f)) * 0.5f : 0.f;
+	if (ultrawide)
+	{
+		ws_k = (4.f / 3.f) * _h / _w;
+#ifndef USE_DX10
+		// DX10 already clears the entire target above.
+		CHK_DX(HW.pDevice->Clear(0, 0, D3DCLEAR_TARGET, color_argb(255, 0, 0, 0), 1, 0));
+#endif
+	}
+
 	float bw					= 1024.0f;
 	float bh					= 768.0f;
 	Fvector2					k; 
@@ -108,7 +119,7 @@ void dxApplicationRender::load_draw_internal(CApplication &owner)
 			back_tex_coords.lt.set		(748, 0);
 			back_tex_coords.rb.set		(850, 768);
 		}
-		back_coords.set(offs, offs, leftEdge, _h + offs);
+		back_coords.set(margin + offs, offs, leftEdge, _h + offs);
 
 		draw_face					(hLevelLogo_Add, back_coords, back_tex_coords,tsz);
 
@@ -123,7 +134,7 @@ void dxApplicationRender::load_draw_internal(CApplication &owner)
 			back_tex_coords.rb.set		(952, 768);
 		}
 
-		back_coords.set(rightEdge, offs, _w + offs, _h + offs);
+		back_coords.set(rightEdge, offs, _w - margin + offs, _h + offs);
 
 		draw_face					(hLevelLogo_Add, back_coords, back_tex_coords, tsz);
 	}

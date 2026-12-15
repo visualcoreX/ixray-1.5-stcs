@@ -1,5 +1,5 @@
 <scroll_bar>
-	<default height="15" hold_delay="40">
+	<default height="15" height_v="15" hold_delay="40">
 		<up_arrow width="15" height="16">
 			<texture_e>ui_scroll_btn_up</texture_e>
 		</up_arrow>
@@ -14,7 +14,7 @@
 		</box_v>		
 	</default>	
   
-	<pda height="17" hold_delay="40">
+	<pda height="17" height_v="17" hold_delay="40">
 		<up_arrow width="17" height="21">
 			<texture_e>ui_scroll_PDA_btn_up_e</texture_e>
 			<texture_h>ui_scroll_PDA_btn_up_h</texture_h>

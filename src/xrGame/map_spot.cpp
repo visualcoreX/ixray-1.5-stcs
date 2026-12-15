@@ -30,6 +30,21 @@ CMapSpot::~CMapSpot()
 {
 }
 
+// In the standard XML the child offsets are measured in the same units
+// as the spot width. The wide XML already has its own horizontal offsets.
+static void scale_spot_layer(CUIStatic* layer)
+{
+	const float kx = UI()->get_current_kx();
+	layer->SetWidth(layer->GetWidth() * kx);
+	if (!UI()->is_widescreen())
+	{
+		Fvector2 pos = layer->GetWndPos();
+		pos.x *= kx;
+		layer->SetWndPos(pos);
+	}
+	layer->SetStretchTexture(true);
+}
+
 void CMapSpot::Load(CUIXml* xml, LPCSTR path)
 {
 	CUIXmlInit::InitStatic(*xml,path,0,this);
@@ -57,13 +72,9 @@ void CMapSpot::Load(CUIXml* xml, LPCSTR path)
 		m_border_static	= UIHelper::CreateStatic( *xml, str, this );
 		m_border_static->Show( false );
 		if (!Heading()) {
-			m_border_static->SetWidth(m_border_static->GetWidth() * UI()->get_current_kx());
-			if (!UI()->is_widescreen()) {
-				m_border_static->SetHeight(m_border_static->GetHeight() * UI()->get_current_kx());
-			} else {
+			scale_spot_layer(m_border_static);
+			if (UI()->is_widescreen())
 				m_border_static->SetTextureOffset(1, 0);
-			}
-			m_border_static->SetStretchTexture(true);
 		}
 		// Snapshot AFTER the aspect correction above, so SetWndSize() below rescales the corrected
 		// geometry rather than resurrecting the raw xml numbers.
@@ -356,14 +367,8 @@ void CComplexMapSpot::Load( CUIXml* xml, LPCSTR path ) // complex_spot_template
 	m_left_icon		= CreateStaticOrig( *xml, "left_icon" );
 	m_right_icon	= CreateStaticOrig( *xml, "right_icon" );
 	m_top_icon		= CreateStaticOrig( *xml, "top_icon" );
-	m_top_icon->SetStretchTexture(true);
-	m_top_icon->SetWidth(m_top_icon->GetWidth() * UI()->get_current_kx());
-	if (!UI()->is_widescreen()) {
-		m_top_icon->SetHeight(m_top_icon->GetHeight() * UI()->get_current_kx());
-	}
-	// CreateStaticOrig snapshotted the size BEFORE those two lines, and ScaleOrigin() restores the
-	// snapshot on every resize -- which threw the aspect correction away and left the icon a third
-	// too wide. Re-snapshot so the corrected size is what gets scaled.
+	scale_spot_layer(m_top_icon);
+	// ScaleOrigin restores this snapshot on every zoom.
 	m_top_icon->InitWndOrigin();
 	m_timer			= CreateStaticOrig( *xml, "timer" );
 

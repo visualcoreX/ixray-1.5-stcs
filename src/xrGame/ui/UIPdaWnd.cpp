@@ -239,6 +239,18 @@ static int s_pda_map_draw = 0;
 void gwr_pda_map_draw_begin()	{ ++s_pda_map_draw; }
 void gwr_pda_map_draw_end()		{ if (s_pda_map_draw > 0) --s_pda_map_draw; }
 
+// The map settings were calibrated for the widescreen crop. On the same
+// glass, model_pda_screen.ps fits a wider slice of the UI for 4:3 and 5:4.
+// Apply that change to both the terrain and its markers.
+static float pda_map_scale(float calibrated_width)
+{
+	const float kx = UI()->get_current_kx();
+	if (kx < EPS_S) return 1.0f;
+
+	const float crop_scale = UI()->is_widescreen() ? 1.0f : 0.9796f / 0.8170f;
+	return calibrated_width * crop_scale / kx;
+}
+
 float gwr_pda_map_kx()
 {
 	// deliberately the whole-frame predicate, not gwr_pda_rt_pass_now(): GetAspectKX() is also
@@ -252,9 +264,7 @@ float gwr_pda_map_kx()
 	// classes -- the minimap is a CUIMiniMap whose GetAspectKX is a flat 1.0f -- and that one really
 	// is asked during layout.)
 	if (!s_pda_map_draw)				return 1.0f;
-	float kx = UI()->get_current_kx();
-	if (kx < EPS_S)					return 1.0f;
-	return g_pda_map_kx / kx;
+	return pda_map_scale(g_pda_map_kx);
 }
 
 // The SAME idea for the map CANVAS (CUI*Map::GetAspectKX), kept as a separate knob on purpose.
@@ -283,9 +293,7 @@ float gwr_pda_border_trim()
 float gwr_pda_map_body_kx()
 {
 	if (!gwr_pda_screen_active())		return 1.0f;
-	float kx = UI()->get_current_kx();
-	if (kx < EPS_S)					return 1.0f;
-	return g_pda_map_body_kx / kx;
+	return pda_map_scale(g_pda_map_body_kx);
 }
 
 // Gunslinger's _need_pda_zoom: set while the open-zoomed is still owed, cleared once it lands.
@@ -324,32 +332,25 @@ static bool pda_need_fast_zoom()
 			: !!psActorFlags.test(AF_PDA_AUTOZOOM);
 }
 
-// The glass shows only a CROP of the screen, so the cursor -- which is free to roam the whole
-// 1024x768 UI space -- can walk off the visible area. Fence it in.
-// Derived from the ui_tc line in shaders\r3\model_pda_screen.ps (and its r2 copy), but held a
-// touch INSIDE it on X so the cursor stops before the very edge: shader crops 0.0915..0.9085,
-// we fence 0.1..0.9. Retune the shader crop and these want a look too.
-static const float	PDA_UI_X = 0.1000f, PDA_UI_W = 0.8000f;
-static const float	PDA_UI_Y = 0.0364f, PDA_UI_H = 0.9119f;
-
-// The slice of the 1024x768 UI space that actually reaches the model's screen. Anything that lays
-// itself out against the full screen (button tooltips) must use this instead: by the full screen's
-// reckoning it "fits" while sitting past the edge of the crop, i.e. invisible. False = PDA not up.
+// Keep the cursor and hints just inside the crop in model_pda_screen.ps.
+// Only pda_16.xml has the two 85-unit filler strips.
 bool gwr_pda_visible_rect(Frect& r)
 {
-	if (!gwr_pda_screen_active())	return false;
-	r.set(	 PDA_UI_X				* UI_BASE_WIDTH,	 PDA_UI_Y				* UI_BASE_HEIGHT,
-			(PDA_UI_X + PDA_UI_W)	* UI_BASE_WIDTH,	(PDA_UI_Y + PDA_UI_H)	* UI_BASE_HEIGHT);
+	if (!gwr_pda_screen_active()) return false;
+	const float margin = UI()->is_widescreen() ? 0.10f : 0.02f;
+	r.set(margin * UI_BASE_WIDTH, 0.0364f * UI_BASE_HEIGHT,
+		(1.f - margin) * UI_BASE_WIDTH, 0.9483f * UI_BASE_HEIGHT);
 	return true;
 }
 
 static void pda_clamp_cursor()
 {
-	if (!gwr_pda_screen_active() || s_pda_lookout)	return;		// frozen while looking around anyway
+	Frect bounds;
+	if (s_pda_lookout || !gwr_pda_visible_rect(bounds)) return;
 	Fvector2 p = GetUICursor()->GetCursorPosition();
 	Fvector2 c = p;
-	clamp(c.x, PDA_UI_X * UI_BASE_WIDTH,  (PDA_UI_X + PDA_UI_W) * UI_BASE_WIDTH);
-	clamp(c.y, PDA_UI_Y * UI_BASE_HEIGHT, (PDA_UI_Y + PDA_UI_H) * UI_BASE_HEIGHT);
+	clamp(c.x, bounds.x1, bounds.x2);
+	clamp(c.y, bounds.y1, bounds.y2);
 	if (!fsimilar(c.x, p.x) || !fsimilar(c.y, p.y))
 		GetUICursor()->SetUICursorPosition(c);	// drags the OS cursor along, so it can't drift off
 }

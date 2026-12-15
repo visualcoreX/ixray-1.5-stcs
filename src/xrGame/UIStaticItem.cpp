@@ -71,7 +71,7 @@ void CUIStaticItem::Render()
 	// actual rendering
 	Fvector2					pos;
 	Fvector2					f_len;
-	UI()->ClientToScreenScaled	(f_len, iVisRect.x2, iVisRect.y2 );
+	UI()->ClientToScreenSize	(f_len, iVisRect.x2, iVisRect.y2 );
 
 	int tile_x					= fis_zero(iRem.x)?iTile.x:iTile.x+1;
 	int tile_y					= fis_zero(iRem.y)?iTile.y:iTile.y+1;

@@ -113,6 +113,13 @@ void CUITrackBar::Draw()
 
 void CUITrackBar::Update()
 {
+	// Refresh on mode changes without overwriting the user's ultrawide preference.
+	if (m_entry.size() && !xr_strcmp(m_entry.c_str(), "hud_width"))
+	{
+		const bool wide = ui_core::design_aspect_scale() > 1.f;
+		if (IsEnabled() != wide) Enable(wide);
+		if (!wide) m_b_mouse_capturer = false;
+	}
 	CUIWindow::Update();
 
 	if(m_b_mouse_capturer)
