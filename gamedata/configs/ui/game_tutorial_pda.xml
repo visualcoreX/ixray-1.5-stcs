@@ -10,11 +10,11 @@
     <length_sec>5</length_sec>
     <sound>characters_voice\scenario\marsh\mar_csky_tactic_pda_tutorial_00</sound>
     <pda_section>pda_tasks</pda_section>
-    <cursor_pos x="571" y="78"/>
+    <cursor_pos x="588" y="78"/>
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="1" length_sec="5" x="546" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="1" length_sec="5" x="588" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -29,7 +29,7 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="3" x="250" y="115" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="3" x="250" y="110" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -44,7 +44,7 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="3" x="250" y="155" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="3" x="250" y="150" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -147,11 +147,11 @@
     <length_sec>6</length_sec>
     <sound>characters_voice\scenario\marsh\mar_csky_tactic_pda_tutorial_09</sound>
     <pda_section>pda_fraction_war</pda_section>
-    <cursor_pos x="644" y="79"/>
+    <cursor_pos x="678" y="79"/>
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="1" length_sec="6" x="616" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="1" length_sec="6" x="678" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -166,7 +166,7 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="8" x="170" y="185" width="200" height="200" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="8" x="175" y="191" width="200" height="200" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -180,7 +180,7 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="3" x="850" y="185" width="200" height="200" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="3" x="846" y="191" width="200" height="200" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -277,7 +277,7 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="4" x="520" y="114" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="4" x="516" y="133" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
       <auto_static start_time="4" length_sec="9" x="418" y="165" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
@@ -295,13 +295,10 @@
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="0" length_sec="5" x="429" y="387" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="5" x="470" y="387" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
-      <auto_static start_time="0" length_sec="5" x="516" y="387" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
-        <texture>ui_highlight</texture>
-      </auto_static>
-      <auto_static start_time="0" length_sec="5" x="600" y="387" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="0" length_sec="5" x="555" y="387" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -312,11 +309,11 @@
     <length_sec>9</length_sec>
     <sound>characters_voice\scenario\marsh\mar_csky_tactic_pda_tutorial_19</sound>
     <pda_section>pda_ranking</pda_section>
-    <cursor_pos x="734" y="79"/>
+    <cursor_pos x="778" y="79"/>
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd>
-      <auto_static start_time="1" length_sec="9" x="767" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
+      <auto_static start_time="1" length_sec="9" x="778" y="70" width="50" height="50" stretch="1" light_anim="tutor_rad_sign_clr" light_anim_cyclic="1" la_alpha="0" la_texture="1" xform_anim="tutor_rad_sign_xform" xform_anim_cyclic="1" alignment="c">
         <texture>ui_highlight</texture>
       </auto_static>
     </main_wnd>
@@ -348,7 +345,7 @@
     <length_sec>2</length_sec>
     <sound>characters_voice\scenario\marsh\mar_csky_tactic_pda_tutorial_21</sound>
     <pda_section>pda_ranking</pda_section>
-    <cursor_pos x="898" y="11"/>
+    <cursor_pos/>
     <grab_input>1</grab_input>
     <pause_state>off</pause_state>
     <main_wnd/>
