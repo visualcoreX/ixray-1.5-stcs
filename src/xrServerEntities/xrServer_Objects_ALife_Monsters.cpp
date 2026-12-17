@@ -984,6 +984,18 @@ void CSE_ALifeCreatureAbstract::STATE_Write	(NET_Packet &tNetPacket)
 	tNetPacket.w_u64			(m_game_death_time);
 }
 
+// Older release builds could repeatedly append the same zone. Keep the first
+// occurrence of each ID before the client expands these lists into zone names.
+static void normalize_restriction_ids(xr_vector<ALife::_OBJECT_ID>& ids)
+{
+	if (ids.size() < 2) return;
+	auto end = ids.begin();
+	for (const auto id : ids)
+		if (std::find(ids.begin(), end, id) == end)
+			*end++ = id;
+	ids.erase(end, ids.end());
+}
+
 void CSE_ALifeCreatureAbstract::STATE_Read	(NET_Packet &tNetPacket, u16 size)
 {
 	inherited::STATE_Read		(tNetPacket, size);
@@ -1003,6 +1015,8 @@ void CSE_ALifeCreatureAbstract::STATE_Read	(NET_Packet &tNetPacket, u16 size)
 	if (m_wVersion > 87) {
 		load_data				(m_dynamic_out_restrictions,tNetPacket);
 		load_data				(m_dynamic_in_restrictions,tNetPacket);
+		normalize_restriction_ids(m_dynamic_out_restrictions);
+		normalize_restriction_ids(m_dynamic_in_restrictions);
 	}
 	if (m_wVersion > 94)
 		set_killer_id( tNetPacket.r_u16() );
