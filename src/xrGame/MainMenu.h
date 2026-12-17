@@ -45,6 +45,7 @@ class CMainMenu :
 		flRestoreCursor		= (1<<5),
 		flGameSaveScreenshot= (1<<6),
 		flNeedVidRestart	= (1<<7),
+		flSaveCaptureQueued = (1<<8),
 	};
 	Flags16			m_Flags;
 	string_path		m_screenshot_name;

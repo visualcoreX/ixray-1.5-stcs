@@ -358,8 +358,17 @@ bool CMainMenu::OnRenderPPUI_query()
 extern void draw_wnds_rects();
 void CMainMenu::OnRender	()
 {
-	if(m_Flags.test(flGameSaveScreenshot))
+	if (m_Flags.test(flGameSaveScreenshot))
+	{
+		// End() reads the back buffer before Present. Queue only on a render
+		// frame with the level attached, keeping the menu hidden through End().
+		if (Device.dwFrame >= m_screenshotFrame && !m_Flags.test(flSaveCaptureQueued))
+		{
+			::Render->Screenshot(IRender_interface::SM_FOR_GAMESAVE, m_screenshot_name);
+			m_Flags.set(flSaveCaptureQueued, TRUE);
+		}
 		return;
+	}
 
 	if(g_pGameLevel)
 		Render->Calculate			();
@@ -425,12 +434,16 @@ void CMainMenu::OnFrame()
 	CDialogHolder::OnFrame		();
 
 
-	//screenshot stuff
-	if(m_Flags.test(flGameSaveScreenshot) && Device.dwFrame > m_screenshotFrame  )
+	// The menu render callback runs only while active. In-game saves
+	// continue to queue directly from OnFrame.
+	if (m_Flags.test(flGameSaveScreenshot) && Device.dwFrame > m_screenshotFrame &&
+		(!IsActive() || m_Flags.test(flSaveCaptureQueued)))
 	{
-		m_Flags.set					(flGameSaveScreenshot,FALSE);
-		::Render->Screenshot		(IRender_interface::SM_FOR_GAMESAVE, m_screenshot_name);
-		
+		if (!m_Flags.test(flSaveCaptureQueued))
+			::Render->Screenshot(IRender_interface::SM_FOR_GAMESAVE, m_screenshot_name);
+		m_Flags.set(flGameSaveScreenshot, FALSE);
+		m_Flags.set(flSaveCaptureQueued, FALSE);
+
 		if(g_pGameLevel && m_Flags.test(flActive))
 		{
 			Device.seqFrame.Remove	(g_pGameLevel);
