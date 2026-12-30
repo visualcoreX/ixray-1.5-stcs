@@ -95,6 +95,8 @@ class CSoundRender_CoreA: public CSoundRender_Core
 	conv_space				m_conv[srs_count];
 	ALenum					m_conv_type{};		// AL_EFFECT_CONVOLUTION_*_SOFT as this OpenAL names it; 0 = none
 	ALint					m_max_sends{1};
+	bool m_hrtf_direct_channels{false};
+	ALuint m_mono_send_filter{AL_FILTER_NULL};
 	ALuint m_occlusion_filter{AL_FILTER_NULL};
 	shared_str				m_rv_level;
 	int						m_rv_level_space{-1};
@@ -133,7 +135,10 @@ public:
 	// otherwise send 0 goes to the EAX zone reverb. See CSoundRender_TargetA::fill_parameters.
 	ALuint					get_send_slot			(int send, CSoundRender_Emitter* E) const;
 	ALint					max_sends				() const	{ return m_max_sends; }
+	bool hrtf_direct_channels() const { return m_hrtf_direct_channels; }
+	static constexpr float mono_center_gain = 0.596f;
 	void apply_occlusion_filter(ALuint source, float gain_hf);
+	ALuint mono_send_filter() const { return m_mono_send_filter; }
 
 	virtual void			reverb_update			(float dt);
 	virtual void			set_reverb_listener		(LPCSTR level, bool indoor);

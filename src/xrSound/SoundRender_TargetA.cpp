@@ -4,6 +4,7 @@
 #include "soundrender_TargetA.h"
 #include "soundrender_emitter.h"
 #include "soundrender_source.h"
+#include <AL/alext.h>
 
 xr_vector<u8> g_target_temp_data;
 
@@ -64,16 +65,35 @@ void CSoundRender_TargetA::start			(CSoundRender_Emitter* E)
 
 	// Calc storage
 	buf_block		= sdef_target_block * E->source()->m_wformat.nAvgBytesPerSec / 1000;
-    g_target_temp_data.resize(buf_block);
+}
+
+bool CSoundRender_TargetA::needs_mono_expansion() const
+{
+	return SoundRenderA && SoundRenderA->hrtf_direct_channels() &&
+		m_pEmitter->b2D && m_pEmitter->source()->channels_num() == 1;
+}
+
+// All buffers in a queue must have the same format. Reset the route on
+// every new queue since the previous emitter may have used direct channels.
+void CSoundRender_TargetA::queue_blocks()
+{
+	const bool stereo = m_pEmitter->source()->channels_num() == 2;
+	const bool bypass = SoundRenderA && SoundRenderA->hrtf_direct_channels();
+	expand_mono = needs_mono_expansion();
+	if (bypass)
+	{
+		A_CHK(alSourcei(pSource, AL_DIRECT_CHANNELS_SOFT, (stereo || expand_mono) ? AL_TRUE : AL_FALSE));
+	}
+
+	for (u32 i = 0; i < sdef_target_count; ++i)
+		fill_block(pBuffers[i]);
+	A_CHK(alSourceQueueBuffers(pSource, sdef_target_count, pBuffers));
+	A_CHK(alSourcePlay(pSource));
 }
 
 void	CSoundRender_TargetA::render		()
 {
-	for (u32 buf_idx=0; buf_idx<sdef_target_count; buf_idx++)
-		fill_block	(pBuffers[buf_idx]);
-
-	A_CHK			(alSourceQueueBuffers	(pSource, sdef_target_count, pBuffers));	
-	A_CHK			(alSourcePlay			(pSource));
+	queue_blocks();
 
     inherited::render();
 }
@@ -95,10 +115,7 @@ void	CSoundRender_TargetA::rewind			()
 
 	A_CHK			(alSourceStop(pSource));
 	A_CHK			(alSourcei	(pSource, AL_BUFFER,   NULL));
-	for (u32 buf_idx=0; buf_idx<sdef_target_count; buf_idx++)
-		fill_block	(pBuffers[buf_idx]);
-	A_CHK			(alSourceQueueBuffers	(pSource, sdef_target_count, pBuffers));	
-	A_CHK			(alSourcePlay			(pSource));
+	queue_blocks();
 }
 
 void	CSoundRender_TargetA::update			()
@@ -185,17 +202,19 @@ void	CSoundRender_TargetA::fill_parameters()
 	// SEND to it, and nothing in xrSound ever set this. That is why the whole EFX chain was silent.
 	// With the convolution reverb, send N feeds space N (SoundRender_CoreA_Reverb.cpp).
 	const int	sends	= SoundRenderA ? _min(int(SoundRenderA->max_sends()), int(max_sends)) : 0;
+	const ALuint filter = needs_mono_expansion() ? SoundRenderA->mono_send_filter() : AL_FILTER_NULL;
 	for (int i=0; i<sends; ++i)
 	{
 		const ALuint _aux = SoundRenderA->get_send_slot(i, m_pEmitter);
-		if (_aux != cache_send[i])
+		if (_aux != cache_send[i] || filter != cache_send_filter)
 		{
 			cache_send[i]	= _aux;
-			A_CHK(alSource3i(pSource, AL_AUXILIARY_SEND_FILTER, _aux, i, AL_FILTER_NULL));
+			A_CHK(alSource3i(pSource, AL_AUXILIARY_SEND_FILTER, _aux, i, _aux ? filter : AL_FILTER_NULL));
 		}
 	}
 
 	VERIFY2(m_pEmitter,SE->source()->file_name());
+	cache_send_filter = filter;
     float	_gain	= m_pEmitter->smooth_volume*m_pEmitter->curve_volume*m_pEmitter->envelope_volume;	clamp	(_gain,EPS_S,1.f);
     if (!fsimilar(_gain,cache_gain, 0.01f))
 	{
@@ -216,9 +235,25 @@ void	CSoundRender_TargetA::fill_block	(ALuint BufferID)
 {
 	R_ASSERT			(m_pEmitter);
 
-	m_pEmitter->fill_block(&g_target_temp_data.front(),buf_block);
-	ALuint format 		= (m_pEmitter->source()->m_wformat.nChannels==1)?AL_FORMAT_MONO16:AL_FORMAT_STEREO16;
-    A_CHK				(alBufferData(BufferID, format, &g_target_temp_data.front(), buf_block, m_pEmitter->source()->m_wformat.nSamplesPerSec));
+	const ALuint bytes = expand_mono ? 2 * buf_block : buf_block;
+	if (g_target_temp_data.size() < bytes)
+		g_target_temp_data.resize(bytes);
+	m_pEmitter->fill_block(&g_target_temp_data.front(), buf_block);
+
+	// Direct channels requires multichannel PCM. Expand backwards in place
+	// at OpenAL Soft's stereo center level (about -4.5 dB per channel).
+	// The decoder and its playback cursor still use the original mono bytes.
+	if (expand_mono)
+	{
+		s16* pcm = reinterpret_cast<s16*>(&g_target_temp_data.front());
+		for (u32 i = buf_block / sizeof(s16); i > 0; --i)
+		{
+			const s16 sample = static_cast<s16>(pcm[i - 1] * CSoundRender_CoreA::mono_center_gain);
+			pcm[2 * i - 2] = pcm[2 * i - 1] = sample;
+		}
+	}
+	const ALenum format = (expand_mono || m_pEmitter->source()->channels_num() == 2) ? AL_FORMAT_STEREO16 : AL_FORMAT_MONO16;
+	A_CHK(alBufferData(BufferID, format, &g_target_temp_data.front(), bytes, m_pEmitter->source()->m_wformat.nSamplesPerSec));
 }
 void CSoundRender_TargetA::source_changed()
 {

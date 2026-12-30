@@ -564,6 +564,9 @@
 	<string id="ui_mm_simply">
 		<text>Basiques</text>
 	</string>
+	<string id="ui_mm_snd_hrtf">
+		<text>Audio 3D au casque</text>
+	</string>
 	<string id="ui_mm_snd_device">
 		<text>Périphérique sonore</text>
 	</string>

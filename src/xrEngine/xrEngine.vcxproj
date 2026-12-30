@@ -502,4 +502,10 @@
     <Error Condition="!Exists('..\..\packages\ImeSense.Packages.LibTheora.1.1.1.3\build\native\ImeSense.Packages.LibTheora.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\..\packages\ImeSense.Packages.LibTheora.1.1.1.3\build\native\ImeSense.Packages.LibTheora.targets'))" />
   </Target>
   <Import Project="..\Mixed.targets" />
+  <ItemGroup>
+    <HeadphoneAudio Include="hrtf\quality.ini;hrtf\Listen1002Bass.mhr;hrtf\Listen1002BassSoft.mhr" />
+  </ItemGroup>
+  <Target Name="CopyHeadphoneAudio" AfterTargets="Build">
+    <Copy SourceFiles="@(HeadphoneAudio)" DestinationFolder="$(OutDir)hrtf\" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

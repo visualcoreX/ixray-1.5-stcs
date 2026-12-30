@@ -5,6 +5,7 @@
 #include "SoundRender_TargetA.h"
 #include "SoundRender_Emitter.h"
 #include "SoundRender_Environment.h"
+#include <AL/alext.h>
 
 CSoundRender_CoreA*	SoundRenderA = nullptr; 
 
@@ -258,6 +259,12 @@ void CSoundRender_CoreA::_initialize(int stage)
     // Set active context
     AC_CHK				        (alcMakeContextCurrent(pContext));
 
+    ALCint hrtf = ALC_FALSE;
+    if (alcIsExtensionPresent(pDevice, "ALC_SOFT_HRTF"))
+        alcGetIntegerv(pDevice, ALC_HRTF_SOFT, 1, &hrtf);
+    m_hrtf_direct_channels = hrtf == ALC_TRUE && alIsExtensionPresent("AL_SOFT_direct_channels");
+    Msg("SOUND: HRTF %s, stereo and 2D bypass %s", hrtf ? "on" : "off", m_hrtf_direct_channels ? "on" : "off");
+
     ALCint						freq = 0;
     alcGetIntegerv				(pDevice, ALC_FREQUENCY, 1, &freq);
     if (mix_rate)				Msg("SOUND: OpenAL mixes at %d Hz (snd_mix_rate %d)", freq, mix_rate);
@@ -325,6 +332,20 @@ void CSoundRender_CoreA::_initialize(int stage)
     {
         m_is_supported = true;
         alGenAuxiliaryEffectSlots(1, &slot);
+        if (m_hrtf_direct_channels)
+        {
+            // EFX sums the two direct channels. Restore the original mono
+            // send level with a shared flat filter (HF gain stays at unity).
+            alGenFilters(1, &m_mono_send_filter);
+            alFilteri(m_mono_send_filter, AL_FILTER_TYPE, AL_FILTER_LOWPASS);
+            alFilterf(m_mono_send_filter, AL_LOWPASS_GAIN, 0.5f / mono_center_gain);
+            if (alGetError() != AL_NO_ERROR)
+            {
+                if (m_mono_send_filter) alDeleteFilters(1, &m_mono_send_filter);
+                m_mono_send_filter = AL_FILTER_NULL;
+                Msg("! SOUND: could not compensate 2D mono reverb sends");
+            }
+        }
     }
     else
     {
@@ -404,6 +425,11 @@ void CSoundRender_CoreA::_clear	()
     {
         alDeleteFilters(1, &m_occlusion_filter);
         m_occlusion_filter = AL_FILTER_NULL;
+    }
+    if (m_mono_send_filter)
+    {
+        alDeleteFilters(1, &m_mono_send_filter);
+        m_mono_send_filter = AL_FILTER_NULL;
     }
 
     // Reset the current context to NULL.

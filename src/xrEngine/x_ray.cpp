@@ -159,6 +159,10 @@ void destroyInput	()
 	xr_delete					( pInput		);
 }
 
+#ifndef DEDICATED_SERVER
+extern void ConfigureHeadphoneAudio();
+#endif
+
 void InitSound1		()
 {
 	CSound_manager_interface::_create				(0);
@@ -224,6 +228,9 @@ void CheckPrivilegySlowdown		( )
 
 void Startup()
 {
+#ifndef DEDICATED_SERVER
+	ConfigureHeadphoneAudio();
+#endif
 	InitSound1		();
 	execUserScript	();
 	InitSound2		();

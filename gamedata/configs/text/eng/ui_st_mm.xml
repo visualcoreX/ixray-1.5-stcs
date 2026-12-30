@@ -591,6 +591,9 @@
 	<string id="snd_device_default">
 		<text>System default device</text>
 	</string>
+	<string id="ui_mm_snd_hrtf">
+		<text>Headphone 3D audio</text>
+	</string>
 	<string id="ui_mm_snd_device">
 		<text>Sound Device</text>
 	</string>

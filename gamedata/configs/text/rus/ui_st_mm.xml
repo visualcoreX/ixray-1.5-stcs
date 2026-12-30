@@ -609,6 +609,9 @@
 	<string id="snd_device_default">
 		<text>Устройство по умолчанию</text>
 	</string>
+	<string id="ui_mm_snd_hrtf">
+		<text>3D в наушниках</text>
+	</string>
 	<string id="ui_mm_snd_device">
 		<text>Звуковое устройство</text>
 	</string>

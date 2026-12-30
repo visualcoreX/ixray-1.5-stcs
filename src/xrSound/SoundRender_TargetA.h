@@ -21,7 +21,11 @@ class CSoundRender_TargetA: public CSoundRender_Target
 	ALuint						cache_send[max_sends];
 
     ALuint						buf_block;
+	bool expand_mono{false};
+	ALuint cache_send_filter{AL_FILTER_NULL};
 private:
+	void queue_blocks();
+	bool needs_mono_expansion() const;
 	void						fill_block				(ALuint BufferID);
 public:
 								CSoundRender_TargetA	();

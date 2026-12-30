@@ -599,6 +599,55 @@ public:
 
 };
 #ifndef DEDICATED_SERVER
+static u32 snd_hrtf = 0;
+static xr_token hrtf_quality_token[] =
+{
+	{ "st_opt_off",    0 },
+	{ "st_opt_low",    1 },
+	{ "st_opt_medium", 2 },
+	{ "st_opt_high",   3 },
+	{ "st_opt_ultra",  4 },
+	{ nullptr, 0 }
+};
+
+// OpenAL Soft 1.23 reads its configuration once, during device enumeration.
+// Only load this token early: snd_device needs the enumerated device list.
+void ConfigureHeadphoneAudio()
+{
+	CCC_LoadCFG_custom quality("snd_hrtf ");
+	quality.Execute(Console->ConfigFile);
+
+	static LPCSTR const modes[] = { "ambi2", "ambi1", "ambi2", "ambi3", "full" };
+	WCHAR path[MAX_PATH + _countof(L"\\hrtf\\quality.ini")];
+	const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+	WCHAR* separator = length && length < MAX_PATH ? wcsrchr(path, L'\\') : nullptr;
+	if (!separator)
+	{
+		Msg("! SOUND: cannot locate OpenAL headphone configuration");
+		return;
+	}
+	*separator = 0;
+	wcscat_s(path, L"\\hrtf");
+	char folder[MAX_PATH * 4];
+	if (!WideCharToMultiByte(CP_UTF8, 0, path, -1, folder, sizeof(folder), nullptr, nullptr))
+		return;
+
+	wcscat_s(path, L"\\quality.ini");
+	// OpenAL reads ALSOFT_CONF as a wide path, but expands variables in
+	// the ini via the narrow CRT environment. Never rewrite the user's ini.
+	if (GetFileAttributesW(path) == INVALID_FILE_ATTRIBUTES ||
+		_putenv_s("XR_HRTF_PATH", folder) ||
+		_putenv_s("XR_STEREO_MODE", snd_hrtf ? "headphones" : "speakers") ||
+		_putenv_s("XR_STEREO_ENCODING", snd_hrtf ? "hrtf" : "basic") ||
+		_putenv_s("XR_HRTF_MODE", modes[snd_hrtf]) ||
+		_wputenv_s(L"ALSOFT_CONF", path))
+	{
+		Msg("! SOUND: could not configure headphone audio");
+		return;
+	}
+	Msg("SOUND: snd_hrtf %s (%s)", hrtf_quality_token[snd_hrtf].name, snd_hrtf ? modes[snd_hrtf] : "off");
+}
+
 class CCC_soundDevice : public CCC_Token
 {
 	typedef CCC_Token inherited;
@@ -896,6 +945,7 @@ void CCC_Register()
 	CMD1(CCC_r2,		"renderer"				);
 
 #ifndef DEDICATED_SERVER
+	CMD3(CCC_Token, "snd_hrtf", &snd_hrtf, hrtf_quality_token);
 	CMD1(CCC_soundDevice, "snd_device"			);
 #endif
 	//psSoundRolloff	= pSettings->r_float	("sound","rolloff");		clamp(psSoundRolloff,			EPS_S,	2.f);

@@ -564,6 +564,9 @@
 	<string id="ui_mm_simply">
 		<text>Di base</text>
 	</string>
+	<string id="ui_mm_snd_hrtf">
+		<text>Audio 3D in cuffia</text>
+	</string>
 	<string id="ui_mm_snd_device">
 		<text>Dispositivo audio</text>
 	</string>

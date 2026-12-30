@@ -564,6 +564,9 @@
 	<string id="ui_mm_simply">
 		<text>Základní</text>
 	</string>
+	<string id="ui_mm_snd_hrtf">
+		<text>3D ve sluchátkách</text>
+	</string>
 	<string id="ui_mm_snd_device">
 		<text>Zvukové zaøízení</text>
 	</string>

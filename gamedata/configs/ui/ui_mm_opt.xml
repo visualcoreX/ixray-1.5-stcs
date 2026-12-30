@@ -876,6 +876,20 @@
 			<list_font r="216" g="186" b="140" font="letterica16"/>
 		</list_snd_device>
 
+		<cap_snd_hrtf x="20" y="170" width="143" height="21">
+			<text font="letterica16" color="ui_6" vert_align="c">ui_mm_snd_hrtf</text>
+		</cap_snd_hrtf>
+
+		<list_snd_hrtf x="194" y="170" width="261" height="21" list_length="5">
+			<options_item entry="snd_hrtf" group="mm_opt_sound" depend="restart"/>
+			<text_color>
+				<e r="216" g="186" b="140"/>
+				<d color="ui_gray"/>
+			</text_color>
+			<list_font_s r="240" g="217" b="182"/>
+			<list_font r="216" g="186" b="140" font="letterica16"/>
+		</list_snd_hrtf>
+
 	</tab_sound>
 
 	<tab_gameplay>
