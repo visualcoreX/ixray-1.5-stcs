@@ -447,16 +447,16 @@ IC	void					wake_up				(){m_bSleep = false;}
 
 	// Gunslinger's monster skin armour (its `protections_sect`: skin_armor + hit_fraction_monster).
 	// Same shape as the stalker's bone armour in CAI_Stalker::Hit, but flat over the whole body:
-	// a bullet whose k_ap beats skin_armor gets scaled down proportionally, one that does not
-	// keeps only hit_fraction_monster of its power. m_skin_armor <= 0 disables it entirely, so
-	// monsters with no protections_sect behave exactly as before.
+	// a bullet whose k_ap beats skin_armor keeps PiercedHitFraction of its power (the ammo's
+	// k_pierce just above the skin, all of it from twice the skin up), one that does not keeps
+	// the ammo's k_skin_frac times hit_fraction_monster. m_skin_armor <= 0 disables it entirely,
+	// so monsters with no protections_sect behave exactly as before.
 	float					m_skin_armor;
 	float					m_hit_fraction_monster;
 
 	// Share of the hit being taken that reaches its health, applied AFTER the skin armour: set by
 	// a derived Hit around its call to CBaseMonster::Hit (the bloodsucker's invisible_hit_factor),
-	// 1 otherwise. Scaling the hit before the armour does not hold: the armour raises a piercing
-	// bullet to at least hit_fraction_monster in health, however little was left of it.
+	// 1 otherwise.
 	float					m_hit_power_factor;
 
 	// Per-bone skin armour from the same protections_sect: any line named after a bone,

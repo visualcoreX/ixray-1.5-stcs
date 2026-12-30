@@ -245,6 +245,7 @@ step_params				= m_controller_step_params
 
 LegsCount				= 2
 damage					= m_controller_damage
+thickness		= m_controller_thickness
 
 psy_hit_damage			= 0.15;
 
@@ -329,7 +330,7 @@ radiation_immunity 					= 0.0
 telepatic_immunity 					= 0.0
 chemical_burn_immunity 				= 0.9
 explosion_immunity 					= 1.0
-fire_wound_immunity  				= 1.54	; orig 0.2 (x7.7, GS skin armour compensation)
+fire_wound_immunity  				= 1.25	; orig 0.2 (x7.7, GS skin armour compensation)
 
 ;=========================================================================================
 ; CONTROL Effector
@@ -555,10 +556,37 @@ bip01_r_toe1
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; tuned down from GS 0.8/0.3 to keep FMJ at the old CS level
 ;***************************************************************
 [controller_protections]
 skin_armor				= 0.273
-hit_fraction_monster	= 0.117
+hit_fraction_monster	= 1.2
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, arms 0.2, legs 0.3
+[m_controller_thickness]
+default				= 0.5
+
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+bip01_spine1            = 0.75
+bip01_spine2            = 0.75
+
+bip01_head              = 0.5
+
+bip01_l_upperarm        = 0.3
+bip01_l_forearm         = 0.3
+bip01_l_hand            = 0.3
+bip01_r_upperarm        = 0.3
+bip01_r_forearm         = 0.3
+bip01_r_hand            = 0.3
+
+bip01_l_thigh           = 0.4
+bip01_l_calf            = 0.4
+bip01_l_foot            = 0.4
+bip01_r_thigh           = 0.4
+bip01_r_calf            = 0.4
+bip01_r_foot            = 0.4

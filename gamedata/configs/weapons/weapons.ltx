@@ -183,6 +183,12 @@ color_6 = 255,	132, 	64, 	255	; Альтернативный подтип для особых патронов типа э
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;; AMUNITION
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Bullet vs armour (stalker bone armour, mutant skin; CAI_Stalker::Hit, CBaseMonster::Hit):
+; k_pierce      share of the hit kept when k_ap only just beats the armour of the bone hit,
+;               rising linearly to the whole hit at k_ap = 2x armour (PiercedHitFraction)
+; k_armor_frac  share of the hit kept when armour stops the round (k_ap <= armour), times the
+;               armour's hit_fraction (stalkers) or hit_fraction_actor (the actor's outfit)
+; k_skin_frac   the same for a mutant's skin, times its hit_fraction_monster
 [ammo_base]:identity_immunities,default_weapon_params
 ;belt				= true;
 slot				= -1
@@ -216,10 +222,12 @@ inv_grid_y			= 12
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 0.62	; orig 1 (GS)
+k_hit			= 0.55	; orig 1 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.15	; orig 0.1 (GS)
+k_pierce		= 0.6
+k_ap			= 0.125	; orig 0.1 (GS)
+k_armor_frac	= 0.4
+k_skin_frac		= 0.38
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -254,10 +262,12 @@ inv_grid_y			= 12
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 0.55	; orig 0.65 -- PBP is the armour-piercing 9x18; GS only ships FMJ and PMM, so it goes one step past PMM (0.65/0.25)
+k_hit			= 0.63
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.35	; orig 0.25 -- PBP is the armour-piercing 9x18; GS only ships FMJ and PMM, so it goes one step past PMM (0.65/0.25)
+k_pierce		= 0.8
+k_ap			= 0.06
+k_armor_frac	= 0.4
+k_skin_frac		= 0.6
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -293,10 +303,12 @@ inv_grid_y			= 12
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 0.65	; orig 1.1 (GS)
+k_hit			= 0.5	; orig 1.1 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.25	; orig 0.1 (GS)
+k_pierce		= 0.7
+k_ap			= 0.26	; orig 0.1 (GS)
+k_armor_frac	= 0.42
+k_skin_frac		= 0.38
 impair			= 1.8	; orig 1 (GS)
 buck_shot		= 1
 tracer			= on
@@ -333,10 +345,12 @@ inv_grid_y			= 12
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 0.65	; orig 1 (GS)
+k_hit			= 0.58	; orig 1 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.2	; orig 0.1 (GS)
+k_pierce		= 0.6
+k_ap			= 0.14	; orig 0.1 (GS)
+k_armor_frac	= 0.42
+k_skin_frac		= 0.4
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -371,10 +385,12 @@ inv_grid_y		= 12
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 0.58	; orig 1.1 (GS)
+k_hit			= 0.66	; orig 1.1 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.35	; orig 0.1 (GS)
+k_pierce		= 0.8
+k_ap			= 0.06	; orig 0.1 (GS)
+k_armor_frac	= 0.4
+k_skin_frac		= 0.6
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -411,10 +427,12 @@ inv_grid_y		= 12
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.6 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.75	; orig 1 (GS)
+k_hit			= 0.62	; orig 1 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
+k_pierce		= 0.8
 k_ap			= 0.15	; orig 0.1 (GS)
+k_armor_frac	= 0.5
+k_skin_frac		= 0.6
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -449,15 +467,177 @@ inv_grid_y			= 12
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.6 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.55	; orig 1.2 (GS)
+k_hit			= 0.75	; orig 1.2 (GS)
 k_impulse		= 1
-k_pierce		= 0.1
-k_ap			= 0.45	; orig 0.1 (GS)
+k_pierce		= 0.9
+k_ap			= 0.06	; orig 0.1 (GS)
+k_armor_frac	= 0.3
+k_skin_frac		= 0.65
 impair			= 1
 buck_shot		= 1
 tracer			= on
 tracer_color_ID = 6
 wm_size         = 0.05
+
+; --- 5.7x28 (GS ammo/5.7x28.ltx), fed by the Five-seveN ---
+[ammo_5.7x28]:ammo_base
+shell_casing		= shell_casing_57x28
+whine_sounds	= weapons\shared\bullet_crack_57_01, weapons\shared\bullet_crack_57_02, weapons\shared\bullet_crack_57_03, weapons\shared\bullet_crack_57_04, weapons\shared\bullet_crack_57_05
+$spawn			= "weapons\ammo\ammo_5.7x28" ; option for Level Editor
+visual          = dynamics\weapons\wpn_ammo\ammo_57x28.ogf
+description		= gunsl_ammo_5.7x28_descr
+
+cost			= 600
+
+box_size		= 50
+
+inv_name		= gunsl_ammo_5.7x28
+inv_name_short	= gunsl_ammo_5.7x28_short
+inv_weight		= .3
+
+inv_grid_width	= 2
+inv_grid_height	= 1
+inv_grid_x		= 10	; orig 12 (GS)
+inv_grid_y		= 8
+
+k_hit			= 0.42
+k_pierce		= 0.8
+k_ap			= 0.36
+k_armor_frac	= 0.6
+k_skin_frac		= 0.45
+k_air_resistance = 1.0	; was 1.3 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+
+; our [ammo_base] does not carry the ballistic defaults GS puts in its own, so every
+; ported round must declare them itself (same as ammo_m397a1 / ammo_9x39_ap).
+GroupControlSection = spawn_group
+discovery_dependency =
+class            = AMMO      ; GS writes AMMO_S; ours is AMMO
+cform            = skeleton
+$prefetch        = 64
+k_dist           = 1
+k_disp           = 1
+k_impulse        = 1
+impair           = 1
+buck_shot        = 1
+tracer           = on
+wm_size          = 0.05
+
+; --- 7.62x25 TT (GS ammo/7.62x25.ltx), fed by the TT-33 ---
+[ammo_9x21_sp10]:ammo_base
+shell_casing		= shell_casing_9x21
+whine_sounds	= weapons\shared\bullet_crack_9mm_01, weapons\shared\bullet_crack_9mm_02, weapons\shared\bullet_crack_9mm_03, weapons\shared\bullet_crack_9mm_04, weapons\shared\bullet_crack_9mm_05
+; keys our [ammo_base] does not carry but GS's does -- values from the working
+; [ammo_762x25mm_tt] / GS base.ltx [ammo_base] (missing k_dist = r_string fatal)
+GroupControlSection   = spawn_group
+class                 = AMMO
+cform                 = skeleton
+$prefetch             = 64
+k_dist                = 1
+k_disp                = 1
+k_impulse             = 1
+impair                = 1
+buck_shot             = 1
+tracer                = on
+wm_size               = 0.05
+$spawn			= "weapons\ammo\ammo_9x21_sp10" ; option for Level Editor
+visual          = dynamics\weapons\wpn_ammo\ammo_9x21_sp10.ogf
+description		= gunsl_ammo_9x21_sp10_descr
+cost			= 400
+
+box_size		= 50
+
+inv_name		= gunsl_ammo_9x21_sp10
+inv_name_short	= gunsl_ammo_9x21_sp10_short
+inv_weight		= .6
+
+inv_grid_width	= 1
+inv_grid_height	= 1
+inv_grid_x		= 16	; orig 18 -- user's atlas slot for new cartridges
+inv_grid_y		= 5	; orig 22 -- user's atlas slot for new cartridges
+
+k_hit			= 0.65
+k_pierce		= 0.6
+k_ap			= 0.25
+k_armor_frac	= 0.4
+k_skin_frac		= 0.3
+k_air_resistance = 1.0	; was 1.3 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+
+[ammo_762x25mm_tt]:ammo_base
+shell_casing		= shell_casing_762x25
+whine_sounds	= weapons\shared\bullet_crack_9mm_01, weapons\shared\bullet_crack_9mm_02, weapons\shared\bullet_crack_9mm_03, weapons\shared\bullet_crack_9mm_04, weapons\shared\bullet_crack_9mm_05
+$spawn			= "weapons\ammo\ammo_762x25mm_tt" ; option for Level Editor
+visual          = dynamics\weapons\wpn_ammo\ammo_tt33.ogf
+description		= gunsl_ammo_7.62x25_descr
+cost			= 300
+
+box_size		= 50
+
+inv_name		= gunsl_ammo_7.62x25
+inv_name_short	= gunsl_ammo_7.62x25_short
+inv_weight		= .5
+
+inv_grid_width	= 2
+inv_grid_height	= 1
+inv_grid_x		= 14
+inv_grid_y		= 5	; orig 8
+
+k_hit			= 0.53
+k_pierce		= 0.7
+k_ap			= 0.16
+k_armor_frac	= 0.4
+k_skin_frac		= 0.3
+k_air_resistance = 1.0	; was 1.55 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+; defaults our [ammo_base] does not carry (GS keeps them in its own ammo base)
+GroupControlSection= spawn_group
+class             = AMMO
+cform             = skeleton
+$prefetch         = 64
+k_dist            = 1
+k_disp            = 1
+k_impulse         = 1
+impair            = 1
+buck_shot         = 1
+tracer            = on
+wm_size           = 0.05
+
+; ---- .50 Action Express (GS deagle caliber), ported from GS ammo\.50ae.ltx ----
+[ammo_50ae]:ammo_base
+
+shell_casing		= shell_casing_50ae
+whine_sounds	= weapons\shared\bullet_crack_45acp_01, weapons\shared\bullet_crack_45acp_02, weapons\shared\bullet_crack_45acp_03, weapons\shared\bullet_crack_45acp_04, weapons\shared\bullet_crack_45acp_05
+GroupControlSection= spawn_group
+class             = AMMO
+cform             = skeleton
+$prefetch         = 64
+$spawn			= "weapons\ammo\ammo_50ae" ; option for Level Editor
+visual          = dynamics\weapons\wpn_ammo\ammo_50ae.ogf
+description		= gunsl_ammo_50ae_descr
+cost			= 700
+
+box_size		= 30
+
+inv_name		= gunsl_ammo_50ae
+inv_name_short	= gunsl_ammo_50ae_short
+inv_weight		= 0.6
+
+inv_grid_width	= 2
+inv_grid_height	= 1
+inv_grid_x		= 5	; our atlas position (GS uses 14/28)
+inv_grid_y		= 11
+
+k_hit			= 1.0
+k_pierce		= 0.8
+k_ap			= 0.5
+k_armor_frac	= 0.6
+k_skin_frac		= 0.5
+k_air_resistance = 1.0	; was 1.9 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+k_dist            = 1
+k_disp            = 1
+k_impulse         = 1
+impair            = 1
+buck_shot         = 1
+tracer            = on
+wm_size           = 0.05
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [ammo_5.45x39_fmj]:ammo_base
@@ -490,10 +670,12 @@ inv_grid_y			= 11
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.4 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.33	; orig 1 (GS)
+k_hit			= 0.42	; orig 1 (GS)
 k_impulse		= 1
-k_pierce		= 0.6
-k_ap			= 0.45	; orig 0.6 (GS)
+k_pierce		= 0.8
+k_ap			= 0.36	; orig 0.6 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.18
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -528,10 +710,12 @@ inv_grid_y			= 11
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.2 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.28	; orig 0.7 (GS)
+k_hit			= 0.36	; orig 0.7 (GS)
 k_impulse		= 1
 k_pierce		= 0.8
 k_ap			= 0.65	; orig 0.8 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.18
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -568,10 +752,12 @@ inv_grid_y			= 11
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.5 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.35	; orig 1 (GS)
+k_hit			= 0.43	; orig 1 (GS)
 k_impulse		= 1
-k_pierce		= 0.6
-k_ap			= 0.5	; orig 0.6 (GS)
+k_pierce		= 0.8
+k_ap			= 0.38	; orig 0.6 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.18
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -606,10 +792,12 @@ inv_grid_y			= 11
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.25 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.3	; orig 0.7 (GS)
+k_hit			= 0.38	; orig 0.7 (GS)
 k_impulse		= 1
 k_pierce		= 0.8
 k_ap			= 0.65	; orig 0.8 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.18
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -647,10 +835,12 @@ hud_icon = ui_hud2_res_back
 k_dist			= 1
 k_air_resistance = 1.0	; was 2 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.5	; orig 1 (GS)
+k_hit			= 0.7	; orig 1 (GS)
 k_impulse		= 1
 k_pierce		= 0.8
 k_ap			= 0.75	; orig 0.8 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.5
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -682,12 +872,14 @@ inv_grid_x			= 15	; orig 17 (SRP)
 inv_grid_y			= 9
 
 k_dist			= 1
-k_air_resistance = 1.0	; was 0.7 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+k_air_resistance = 0.75	; was 0.7 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 1.5	; orig 1 (GS)
+k_hit			= 1.24	; orig 1 (GS)
 k_impulse		= 1
 k_pierce		= 0.8
-k_ap			= 0.83	; orig 0.8 (GS)
+k_ap			= 0.7	; orig 0.8 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.5
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -721,10 +913,12 @@ inv_grid_y			= 10
 
 k_dist			= 1
 k_disp			= 1
-k_hit			= 1.4	; orig 1.5 -- no GS counterpart; sits between 7H1 (1.5/0.83) and 7H14. Cost 600
+k_hit			= 1.1	; orig 1.5 -- no GS counterpart; sits between 7H1 (1.5/0.83) and 7H14. Cost 600
 k_impulse		= 1
-k_pierce		= 0.8
-k_ap			= 0.9	; orig 0.83 -- no GS counterpart; sits between 7H1 (1.5/0.83) and 7H14. Cost 600
+k_pierce		= 0.9
+k_ap			= 1.2	; orig 0.83 -- no GS counterpart; sits between 7H1 (1.5/0.83) and 7H14. Cost 600
+k_armor_frac	= 0.6
+k_skin_frac		= 0.5
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -762,7 +956,9 @@ k_disp			= 1
 k_hit			= 1.3	; orig 1.5 -- 7H14 is the armour-piercing sniper load and the dearest of the three (1000): least punch, most penetration
 k_impulse		= 1
 k_pierce		= 0.8
-k_ap			= 0.97	; orig 0.83 -- 7H14 is the armour-piercing sniper load and the dearest of the three (1000): least punch, most penetration
+k_ap			= 0.675	; orig 0.83 -- 7H14 is the armour-piercing sniper load and the dearest of the three (1000): least punch, most penetration
+k_armor_frac	= 0.6
+k_skin_frac		= 0.5
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -802,6 +998,8 @@ k_hit			= 1
 k_impulse		= 1
 k_pierce		= 1
 k_ap			= 1
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -840,8 +1038,10 @@ k_disp			= 1
 ; gauss, so a k_hit here would double that too. The factor lives on wpn_gauss's hit_power.
 k_hit			= 1
 k_impulse		= 1
-k_pierce		= 15
+k_pierce		= 1
 k_ap			= 150	; orig 15 (GS)
+k_armor_frac	= 1
+k_skin_frac		= 1
 impair			= 1
 buck_shot		= 1
 tracer			= off
@@ -895,10 +1095,12 @@ inv_grid_y			= 10
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.1 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.65	; orig 1.5 (GS)
+k_hit			= 0.55	; orig 1.5 (GS)
 k_impulse		= 1
-k_pierce		= 0.6
-k_ap			= 0.45	; orig 0.6 (GS)
+k_pierce		= 0.8
+k_ap			= 0.35	; orig 0.6 (GS)
+k_armor_frac	= 0.5
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -935,8 +1137,10 @@ k_air_resistance = 1.0	; was 1.4 (never applied: single player used the global a
 k_disp			= 1
 k_hit			= 0.5	; orig 1.3 (GS)
 k_impulse		= 1
-k_pierce		= 0.9
-k_ap			= 0.85	; orig 0.9 (GS)
+k_pierce		= 0.8
+k_ap			= 0.675	; orig 0.9 (GS)
+k_armor_frac	= 0.5
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -971,10 +1175,12 @@ inv_grid_y			= 11
 
 k_dist			= 1
 k_disp			= 0.5
-k_hit			= 0.62	; orig 0.65 -- SP-5 is the ball load: GS has no counterpart, so it sits below its PAB-9 (0.65/0.45) -- more punch, much less penetration. Cost ladder 500 < 630 < 720
+k_hit			= 0.55	; orig 0.65 -- SP-5 is the ball load: GS has no counterpart, so it sits below its PAB-9 (0.65/0.45) -- more punch, much less penetration. Cost ladder 500 < 630 < 720
 k_impulse		= 1
 k_pierce		= 0.8
 k_ap			= 0.3	; orig 0.45 -- SP-5 is the ball load: GS has no counterpart, so it sits below its PAB-9 (0.65/0.45) -- more punch, much less penetration. Cost ladder 500 < 630 < 720
+k_armor_frac	= 0.4
+k_skin_frac		= 0.4
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -1010,17 +1216,17 @@ inv_grid_y		= 9
 
 k_dist			= 0.4	; orig 0.5 (GS value for buckshot)
 k_disp			= 18	;17	; orig 3 (GS value: our 3 made the shot pattern ~5.7x tighter than GS)
-k_hit			= 0.42	;0.36	; orig 0.3 (GS)
+k_hit			= 0.28	;0.36	; orig 0.3 (GS)
 k_impulse		= 0.5
-k_pierce		= 0.0
-k_ap			= 0.05	;0.05	; orig 0.0 (GS)
-k_armor_frac	= 0.35	; armour that stops a pellet (ap <= bone armour, stalkers and the actor's outfit) lets through only 0.35 of its hit_fraction. Point blank, Winchester (1.0), all 15 pellets in an NPC torso: exo (0.6/0.25) 1.89 -> 0.66 (two shots), heavy (0.6/0.4) 3.02 -> 1.06, suits (0.1/0.6) 4.54 -> 1.59, the 0.05 bandit jacket (it stops a 0.05 pellet) 5.29 -> 1.85. Armour 0 and monster skin are untouched
-k_skin_frac		= 1.0	; scales a mutant's skin hit_fraction_monster against this round: what a stopped round keeps, and the least a piercing one deals
+k_pierce		= 0.8
+k_ap			= 0.06	;0.05	; orig 0.0 (GS)
+k_armor_frac	= 0.3
+k_skin_frac		= 0.36
 impair			= 1
-buck_shot		= 15	;13	; orig 15 (GS)
+buck_shot		= 12	;13	; orig 15 (GS)
 tracer			= off
 wm_size         = 0.05
-k_air_resistance = 2.5	; works in single player now (the engine used the global air_resistance_k = 1 there). Speed share sqrt(1 - 2*k*d/v0): 230 m/s pellets keep 88% at 10 m, 59% at 30 m (280 m/s: 91% / 68%); horizontal reach ends at v0/(2k), 46 m / 56 m
+k_air_resistance = 1.8	; works in single player now (the engine used the global air_resistance_k = 1 there). Speed share sqrt(1 - 2*k*d/v0): 230 m/s pellets keep 88% at 10 m, 59% at 30 m (280 m/s: 91% / 68%); horizontal reach ends at v0/(2k), 46 m / 56 m
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [ammo_12x76_zhekan]:ammo_base
 shell_casing		= shell_casing_12x76_zhekan
@@ -1050,12 +1256,12 @@ inv_grid_y			= 10
 
 k_dist			= 1
 k_disp			= 1.07	; orig 0.8 (GS value)
-k_hit			= 1.4	; orig 1.35 (GS)
+k_hit			= 1.24	; orig 1.35 (GS)
 k_impulse		= 1
-k_pierce		= 0.3
-k_ap			= 0.4	; orig 0.96 (GS)
-k_armor_frac	= 0.9
-k_skin_frac		= 1.0	; scales a mutant's skin hit_fraction_monster against this round: what a stopped round keeps, and the least a piercing one deals
+k_pierce		= 0.92
+k_ap			= 0.36	; orig 0.96 (GS)
+k_armor_frac	= 0.6
+k_skin_frac		= 0.6
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -1065,7 +1271,7 @@ explosive		= off	; orig on. Not a detonation: CBulletManager::FireShotmark takes
 					; (PlayExplodePS). A lead slug has no business puffing like a grenade, and
 					; buckshot never carried the flag either. Damage is not affected by it.
 					; ammo_12x76_zhekan_heli keeps it -- it states the flag itself, not by inheritance.
-k_air_resistance = 1.0	; was 1.1 (never applied: single player used the global air_resistance_k 1.0, kept as is)
+k_air_resistance = 1.1
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [ammo_12x76_dart]:ammo_base
@@ -1096,10 +1302,12 @@ inv_grid_y			= 10
 
 k_dist			= 1.5
 k_disp			= 0.8
-k_hit			= 0.725	; orig 1.7
+k_hit			= 0.84	; orig 1.7
 k_impulse		= 1
-k_pierce		= 0.5
+k_pierce		= 0.9
 k_ap			= 0.8	; orig 0.96
+k_armor_frac	= 0.4
+k_skin_frac		= 0.32
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -1110,7 +1318,7 @@ explosive		= off	; orig on. Not a detonation: CBulletManager::FireShotmark takes
 					; (PlayExplodePS). A lead slug has no business puffing like a grenade, and
 					; buckshot never carried the flag either. Damage is not affected by it.
 					; ammo_12x76_zhekan_heli keeps it -- it states the flag itself, not by inheritance.
-k_air_resistance = 1.25	; was 1.5 (never applied: single player used the global 1.0). Dart keeps 95% speed at 10 m, 82% at 30 m
+k_air_resistance = 0.9
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 [ammo_12x76_zhekan_heli]:ammo_12x76_zhekan
@@ -1145,8 +1353,10 @@ k_dist			= 1
 k_disp			= 1
 k_hit			= 1
 k_impulse		= 1
-k_pierce		= 0.25
+k_pierce		= 0.6
 k_ap		= 0.25
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1.15
 buck_shot		= 0
 tracer			= off
@@ -1191,8 +1401,10 @@ k_dist			= 1.3
 k_disp			= 1
 k_hit			= 1
 k_impulse		= 1
-k_pierce		= 0.25
+k_pierce		= 0.6
 k_ap			= 0.25
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 0
 tracer			= off
@@ -1246,8 +1458,10 @@ k_dist			= 1
 k_disp			= 1
 k_hit			= 1
 k_impulse		= 1
-k_pierce		= 0.25
+k_pierce		= 0.6
 k_ap			= 0.25
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 0
 tracer			= off
@@ -1301,8 +1515,10 @@ k_dist			= 1
 k_disp			= 1
 k_hit			= 1
 k_impulse		= 1
-k_pierce		= 0.25
+k_pierce		= 0.6
 k_ap			= 0.25
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 0
 tracer			= off
@@ -1361,8 +1577,10 @@ kill_msg_height		= 22
 
 k_hit			= 2.5
 k_dist			= 1.3
-k_pierce		= 0.25
+k_pierce		= 0.6
 k_ap			= 0.25
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 buck_shot		= 0
 tracer			= off
 
@@ -1411,10 +1629,12 @@ inv_grid_y         = 6
 k_dist			= 1
 k_air_resistance = 1.0	; was 1.4 (never applied: single player used the global air_resistance_k 1.0, kept as is)
 k_disp			= 1
-k_hit			= 0.33
+k_hit			= 0.4
 k_impulse		= 1
 k_pierce		= 0.6
 k_ap			= 0.45
+k_armor_frac	= 0.3
+k_skin_frac		= 0.3
 impair			= 1
 buck_shot		= 1
 tracer			= on
@@ -2590,155 +2810,3 @@ inv_grid_height    = 2
 inv_grid_x         = 31
 inv_grid_y         = 19
 grenade_vel 		= 70
-
-; --- 5.7x28 (GS ammo/5.7x28.ltx), fed by the Five-seveN ---
-[ammo_5.7x28]:ammo_base
-shell_casing		= shell_casing_57x28
-whine_sounds	= weapons\shared\bullet_crack_57_01, weapons\shared\bullet_crack_57_02, weapons\shared\bullet_crack_57_03, weapons\shared\bullet_crack_57_04, weapons\shared\bullet_crack_57_05
-$spawn			= "weapons\ammo\ammo_5.7x28" ; option for Level Editor
-visual          = dynamics\weapons\wpn_ammo\ammo_57x28.ogf
-description		= gunsl_ammo_5.7x28_descr
-
-cost			= 600
-
-box_size		= 50
-
-inv_name		= gunsl_ammo_5.7x28
-inv_name_short	= gunsl_ammo_5.7x28_short
-inv_weight		= .3
-
-inv_grid_width	= 2
-inv_grid_height	= 1
-inv_grid_x		= 10	; orig 12 (GS)
-inv_grid_y		= 8
-
-k_hit			= 0.4
-k_pierce		= 0.55
-k_ap			= 0.55
-k_air_resistance = 1.0	; was 1.3 (never applied: single player used the global air_resistance_k 1.0, kept as is)
-
-; our [ammo_base] does not carry the ballistic defaults GS puts in its own, so every
-; ported round must declare them itself (same as ammo_m397a1 / ammo_9x39_ap).
-GroupControlSection = spawn_group
-discovery_dependency =
-class            = AMMO      ; GS writes AMMO_S; ours is AMMO
-cform            = skeleton
-$prefetch        = 64
-k_dist           = 1
-k_disp           = 1
-k_impulse        = 1
-impair           = 1
-buck_shot        = 1
-tracer           = on
-wm_size          = 0.05
-
-; --- 7.62x25 TT (GS ammo/7.62x25.ltx), fed by the TT-33 ---
-[ammo_9x21_sp10]:ammo_base
-shell_casing		= shell_casing_9x21
-whine_sounds	= weapons\shared\bullet_crack_9mm_01, weapons\shared\bullet_crack_9mm_02, weapons\shared\bullet_crack_9mm_03, weapons\shared\bullet_crack_9mm_04, weapons\shared\bullet_crack_9mm_05
-; keys our [ammo_base] does not carry but GS's does -- values from the working
-; [ammo_762x25mm_tt] / GS base.ltx [ammo_base] (missing k_dist = r_string fatal)
-GroupControlSection   = spawn_group
-class                 = AMMO
-cform                 = skeleton
-$prefetch             = 64
-k_dist                = 1
-k_disp                = 1
-k_impulse             = 1
-impair                = 1
-buck_shot             = 1
-tracer                = on
-wm_size               = 0.05
-$spawn			= "weapons\ammo\ammo_9x21_sp10" ; option for Level Editor
-visual          = dynamics\weapons\wpn_ammo\ammo_9x21_sp10.ogf
-description		= gunsl_ammo_9x21_sp10_descr
-cost			= 400
-
-box_size		= 50
-
-inv_name		= gunsl_ammo_9x21_sp10
-inv_name_short	= gunsl_ammo_9x21_sp10_short
-inv_weight		= .6
-
-inv_grid_width	= 1
-inv_grid_height	= 1
-inv_grid_x		= 16	; orig 18 -- user's atlas slot for new cartridges
-inv_grid_y		= 5	; orig 22 -- user's atlas slot for new cartridges
-
-k_hit			= 0.66
-k_pierce		= 0.35
-k_ap			= 0.35
-k_air_resistance = 1.0	; was 1.3 (never applied: single player used the global air_resistance_k 1.0, kept as is)
-
-[ammo_762x25mm_tt]:ammo_base
-shell_casing		= shell_casing_762x25
-whine_sounds	= weapons\shared\bullet_crack_9mm_01, weapons\shared\bullet_crack_9mm_02, weapons\shared\bullet_crack_9mm_03, weapons\shared\bullet_crack_9mm_04, weapons\shared\bullet_crack_9mm_05
-$spawn			= "weapons\ammo\ammo_762x25mm_tt" ; option for Level Editor
-visual          = dynamics\weapons\wpn_ammo\ammo_tt33.ogf
-description		= gunsl_ammo_7.62x25_descr
-cost			= 300
-
-box_size		= 50
-
-inv_name		= gunsl_ammo_7.62x25
-inv_name_short	= gunsl_ammo_7.62x25_short
-inv_weight		= .5
-
-inv_grid_width	= 2
-inv_grid_height	= 1
-inv_grid_x		= 14
-inv_grid_y		= 5	; orig 8
-
-k_hit			= 0.63
-k_pierce		= 0.15
-k_ap			= 0.38
-k_air_resistance = 1.0	; was 1.55 (never applied: single player used the global air_resistance_k 1.0, kept as is)
-; defaults our [ammo_base] does not carry (GS keeps them in its own ammo base)
-GroupControlSection= spawn_group
-class             = AMMO
-cform             = skeleton
-$prefetch         = 64
-k_dist            = 1
-k_disp            = 1
-k_impulse         = 1
-impair            = 1
-buck_shot         = 1
-tracer            = on
-wm_size           = 0.05
-
-; ---- .50 Action Express (GS deagle caliber), ported from GS ammo\.50ae.ltx ----
-[ammo_50ae]:ammo_base
-shell_casing		= shell_casing_50ae
-whine_sounds	= weapons\shared\bullet_crack_45acp_01, weapons\shared\bullet_crack_45acp_02, weapons\shared\bullet_crack_45acp_03, weapons\shared\bullet_crack_45acp_04, weapons\shared\bullet_crack_45acp_05
-$spawn			= "weapons\ammo\ammo_50ae" ; option for Level Editor
-visual          = dynamics\weapons\wpn_ammo\ammo_50ae.ogf
-description		= gunsl_ammo_50ae_descr
-cost			= 700
-
-box_size		= 30
-
-inv_name		= gunsl_ammo_50ae
-inv_name_short	= gunsl_ammo_50ae_short
-inv_weight		= 0.6
-
-inv_grid_width	= 2
-inv_grid_height	= 1
-inv_grid_x		= 5	; our atlas position (GS uses 14/28)
-inv_grid_y		= 11
-
-k_hit			= 1.2
-k_pierce		= 0.65
-k_ap			= 0.65
-k_air_resistance = 1.0	; was 1.9 (never applied: single player used the global air_resistance_k 1.0, kept as is)
-; defaults our [ammo_base] does not carry (GS keeps them in its own ammo base)
-GroupControlSection= spawn_group
-class             = AMMO
-cform             = skeleton
-$prefetch         = 64
-k_dist            = 1
-k_disp            = 1
-k_impulse         = 1
-impair            = 1
-buck_shot         = 1
-tracer            = on
-wm_size           = 0.05

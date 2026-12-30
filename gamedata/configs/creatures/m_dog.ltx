@@ -224,6 +224,7 @@ transparency_threshold		= 0.25
 ;-------------------------------------------------------------------------
 DamagedThreshold		= 0.2
 damage					= m_dog_damage
+thickness		= m_dog_thickness
 
 
 critical_wound_threshold		= 0.4	;1.1
@@ -334,7 +335,7 @@ radiation_immunity = 0.001	;0.5
 telepatic_immunity = 1.0
 chemical_burn_immunity = 1.0
 explosion_immunity = 1.0
-fire_wound_immunity  = 0.784; orig 0.8 (x2 tougher: was 1.568)
+fire_wound_immunity  = 1.0
 
 ;=================================================================================
 ; DOG Damage
@@ -352,7 +353,7 @@ bip01_spine1 		= 1.0, -1, 0.5
 bip01_spine2 		= 1.0, -1, 0.5
 bip01_neck 			= 1.5, -1, 1.5
 bip01_head 			= 2.0, -1, 0.5, 10
-
+bip01_ponytail2		= 2.0, -1, 0.5, 10
 
 
 [dog_critical_wound_bones_head]
@@ -431,7 +432,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 1.0
 explosion_immunity		= 1.0
-fire_wound_immunity		= 1.3; orig 1.0 (x2 tougher: was 1.96)
+fire_wound_immunity		= 1.56
 
 [dog_attack_params_weak]
 ;---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -472,7 +473,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 0.7
 explosion_immunity		= 0.85
-fire_wound_immunity		= 1.2; orig 0.85 (x2 tougher: was 1.666). Was 0.833: raised with the strong profile so normal stays the softer one
+fire_wound_immunity		= 1.28
 
 [dog_attack_params_normal]
 ;---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -512,7 +513,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 0.5
 explosion_immunity		= 0.7
-fire_wound_immunity		= 1.1; orig 0.7 (x2 tougher: was 1.372). Was 0.686: a slug now kills it with one body hit; small arms still sit on the 0.5 hit_fraction floor (3 hits)
+fire_wound_immunity		= 1.05
 
 [dog_attack_params_strong]
 ;---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -540,10 +541,46 @@ jump_ataka_02  =		0.2,		0.41,	    200,        0.0, 1.0, 4.0,		 -1.8, 1.8, -1.8, 
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; GS values as-is: dogs are soft, the floor dominates
 ;***************************************************************
 [dog_protections]
-skin_armor				= 0.05	;0.1
-hit_fraction_monster	= 0.45	;0.5
+skin_armor				= 0.07	;0.1
+hit_fraction_monster	= 1.36 ; >1 для выравнивания ТТК между пробитием и непробитием, иначе слишком быстро отлетает от пуль с высоким k_ap
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, legs and tail 0.2
+[m_dog_thickness]
+default				= 0.5
+
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+bip01_spine1            = 0.75
+bip01_spine2            = 0.75
+
+bip01_neck              = 0.5
+bip01_head              = 0.5
+bip01_ponytail2         = 0.5
+
+bip01_l_upperarm        = 0.3
+bip01_l_forearm         = 0.3
+bip01_l_hand            = 0.3
+bip01_l_finger0         = 0.3
+bip01_r_upperarm        = 0.3
+bip01_r_forearm         = 0.3
+bip01_r_hand            = 0.3
+bip01_r_finger0         = 0.3
+
+bip01_l_thigh           = 0.3
+bip01_l_calf            = 0.3
+bip01_l_horselink       = 0.3
+bip01_l_foot            = 0.3
+bip01_r_thigh           = 0.3
+bip01_r_calf            = 0.3
+bip01_r_horselink       = 0.3
+bip01_r_foot            = 0.3
+
+bip01_tail1             = 0.3
+bip01_tail2             = 0.3

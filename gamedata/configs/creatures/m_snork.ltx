@@ -208,6 +208,7 @@ attack_effector			= m_snork_attack_effector
 
 step_params				= m_snork_step_params
 damage					= m_snork_damage
+thickness		= m_snork_thickness
 critical_wound_threshold		= -1
 critical_wound_decrease_quant	= 0.
 
@@ -332,7 +333,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 0.4
 explosion_immunity		= 0.4
-fire_wound_immunity		= 1.722; orig 0.4 (x2 tougher: was 3.444)
+fire_wound_immunity		= 1.12; orig 0.4 (x2 tougher: was 3.444)
 
 [snork_attack_params_weak]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -371,7 +372,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 0.3
 explosion_immunity		= 0.3
-fire_wound_immunity		= 1.2915; orig 0.3 (x2 tougher: was 2.583)
+fire_wound_immunity		= 0.84; orig 0.3 (x2 tougher: was 2.583)
 
 [snork_attack_params_normal]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -410,7 +411,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 0.0
 chemical_burn_immunity	= 0.2
 explosion_immunity		= 0.2
-fire_wound_immunity		= 0.861; orig 0.2 (x2 tougher: was 1.722)
+fire_wound_immunity		= 0.66; orig 0.2 (x2 tougher: was 1.722)
 
 [snork_attack_params_strong]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -486,10 +487,44 @@ jump_max_angle				= 0.8
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; tuned down from GS 0.5/0.23 to keep FMJ at the old CS level
 ;***************************************************************
 [snork_protections]
-skin_armor				= 0.25	;0.29
-hit_fraction_monster	= 0.125	;0.106
+skin_armor				= 0.20
+hit_fraction_monster	= 1.36 ; >1 для выравнивания ТТК между пробитием и непробитием, без этого впитывает слишком много пистолетных пуль
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head and hose 0.5, arms 0.2, legs 0.3
+[m_snork_thickness]
+default				= 0.5
+
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+bip01_spine2            = 0.75
+bip01_l_clavicle        = 0.75
+bip01_r_clavicle        = 0.75
+
+bip01_neck              = 0.5
+bip01_head              = 0.5
+bip01_ponytail2         = 0.5
+
+bip01_l_upperarm        = 0.2
+bip01_l_hand            = 0.2
+bip01_l_finger3         = 0.2
+bip01_l_foretwist       = 0.2
+bip01_r_upperarm        = 0.2
+bip01_r_hand            = 0.2
+bip01_r_finger3         = 0.2
+bip01_r_foretwist       = 0.2
+
+bip01_l_thigh           = 0.3
+bip01_l_calf            = 0.3
+bip01_l_foot            = 0.3
+bip01_l_toe0            = 0.3
+bip01_r_thigh           = 0.3
+bip01_r_calf            = 0.3
+bip01_r_foot            = 0.3
+bip01_r_toe0            = 0.3

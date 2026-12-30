@@ -81,6 +81,7 @@ void SBullet::Init(const Fvector& position,
 	armor_piercing			= cartridge.param_s.kAP;
 	armor_frac				= cartridge.param_s.kArmorFrac;
 	skin_frac				= cartridge.param_s.kSkinFrac;
+	pierce					= cartridge.param_s.kPierce;
 	air_resistance			= cartridge.param_s.kAirRes;
 	wallmark_size			= cartridge.param_s.fWallmarkSize;
 	m_u8ColorID				= cartridge.param_s.u8ColorID;
@@ -95,7 +96,8 @@ void SBullet::Init(const Fvector& position,
 
 	init_frame_num			= Device.dwFrame;
 
-	targetID				= 0;	
+	targetID				= 0;
+	hit_bones_count			= 0;
 	density_mode			= 0;
 }
 
@@ -741,7 +743,16 @@ BOOL CBulletManager::firetrace_callback	(collide::rq_result& result, LPVOID para
 	if (!kinematics)
 		return						(FALSE);
 
-	CBoneData const& bone_data		= kinematics->LL_GetData( (u16)result.element );
+	// A bone this bullet has already hit is neither hit nor pierced again: its far side (or the same
+	// bone met again from inside an overlapping one) is passed over, and the ray goes on to whatever is
+	// next along it, as a zero-time touch above does. The bullet keeps its speed for the next bone.
+	u16 const obj_id				= result.O->ID();
+	u16 const bone_id				= (u16)result.element;
+	if ( bullet.WasBoneHit(obj_id, bone_id) )
+		return						(TRUE);
+	bullet.AddBoneHit				(obj_id, bone_id);
+
+	CBoneData const& bone_data		= kinematics->LL_GetData( bone_id );
 	bullet_manager.RegisterEvent	( EVENT_HIT, TRUE, &bullet, collide_position, result, bone_data.game_mtl_idx );
 	return							(FALSE);
 }

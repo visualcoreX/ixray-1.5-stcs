@@ -229,6 +229,7 @@ squad_attack_algorithm	= 1
 
 attack_effector			= m_pseudodog_attack_effector
 damage					= m_pseudodog_damage
+thickness		= m_pseudodog_thickness
 
 attack_params			= m_pseudodog_attack_params
 step_params			= m_pseudodog_step_params
@@ -352,7 +353,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 1.0
 chemical_burn_immunity	= 1.0
 explosion_immunity		= 1.0
-fire_wound_immunity		= 1.3; orig 1.0 (x2 tougher: was 2.6)
+fire_wound_immunity		= 1.25; orig 1.0 (x2 tougher: was 2.6)
 
 [pseudodog_attack_params_weak]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -387,7 +388,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 1.0
 chemical_burn_immunity	= 1.0
 explosion_immunity		= 0.8
-fire_wound_immunity		= 1.04; orig 0.8 (x2 tougher: was 2.08)
+fire_wound_immunity		= 1.0; orig 0.8 (x2 tougher: was 2.08)
 
 [pseudodog_attack_params_normal]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -424,7 +425,7 @@ radiation_immunity		= 0.0
 telepatic_immunity		= 1.0
 chemical_burn_immunity	= 1.0
 explosion_immunity		= 0.6
-fire_wound_immunity		= 0.78; orig 0.6 (x2 tougher: was 1.56)
+fire_wound_immunity		= 0.84; orig 0.6 (x2 tougher: was 1.56)
 
 [pseudodog_attack_params_strong]
 ;---------------------------------------------------------------------------------------------------------------------------------------------
@@ -559,10 +560,38 @@ Time_Phantom_Appear = 5000
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; GS values as-is
 ;***************************************************************
 [pseudodog_protections]
 skin_armor				= 0.2
-hit_fraction_monster	= 0.4
+hit_fraction_monster	= 1.2
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, legs and tail 0.4
+[m_pseudodog_thickness]
+default				= 0.5
+
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+bip01_spine1            = 0.75
+bip01_spine2            = 0.75
+
+bip01_head              = 0.5
+
+bip01_l_upperarm        = 0.4
+bip01_l_forearm         = 0.4
+bip01_l_finger0         = 0.4
+bip01_r_upperarm        = 0.4
+bip01_r_forearm         = 0.4
+bip01_r_finger0         = 0.4
+
+bip01_l_thigh           = 0.4
+bip01_l_calf            = 0.4
+bip01_l_foot            = 0.4
+bip01_r_thigh           = 0.4
+bip01_r_calf            = 0.4
+bip01_r_foot            = 0.4
+bip01_tail              = 0.4

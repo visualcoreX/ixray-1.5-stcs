@@ -228,6 +228,7 @@ LegsCount				= 2
 attack_params			= m_tushkano_attack_params
 step_params				= m_tushkano_step_params
 damage					= m_tushkano_damage
+thickness		= m_tushkano_thickness
 
 ;species of monster
 species					= tushkano
@@ -271,10 +272,42 @@ panic_threshold		= 0.05
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; GS values as-is: no armour at all
 ;***************************************************************
 [tushkano_protections]
 skin_armor				= 0
 hit_fraction_monster	= 1
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, legs and tail 0.2
+[m_tushkano_thickness]
+default				= 0.5
+
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+bip01_spine1            = 0.75
+
+bip01_neck              = 0.5
+bip01_head              = 0.5
+
+bip01_l_upperarm        = 0.2
+bip01_l_forearm         = 0.2
+bip01_l_hand            = 0.2
+bip01_r_upperarm        = 0.2
+bip01_r_forearm         = 0.2
+bip01_r_hand            = 0.2
+
+bip01_l_calf            = 0.2
+bip01_l_horselink       = 0.2
+bip01_l_toe0            = 0.2
+bip01_r_calf            = 0.2
+bip01_r_horselink       = 0.2
+bip01_r_toe0            = 0.2
+bip01_tail              = 0.2
+bip01_tail1             = 0.2
+bip01_tail2             = 0.2
+bip01_tail3             = 0.2
+bip01_tail4             = 0.2

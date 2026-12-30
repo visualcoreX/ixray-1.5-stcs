@@ -298,6 +298,7 @@ void CEntity::reload			(LPCSTR section)
 	inherited::reload			(section);
 	if (!use_simplified_visual())
 		CDamageManager::reload	(section,"damage",pSettings);
+	CDamageManager::reload_bone_thickness	(section,pSettings);
 }
 
 void CEntity::set_death_time	()

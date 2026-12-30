@@ -15,6 +15,7 @@
 
 CDamageManager::CDamageManager			()
 {
+	m_default_thickness	= 0.5f;
 }
 
 CDamageManager::~CDamageManager			()
@@ -136,4 +137,46 @@ void  CDamageManager::HitScale			(const int element, float& hit_scale, float& wo
 	// get wound scale
 	scale				= V->LL_GetBoneInstance(u16(element)).get_param(2);
 	wound_scale			= scale;
+}
+
+void CDamageManager::reload_bone_thickness(LPCSTR section, CInifile* ini)
+{
+	m_bone_thickness.clear		();
+	m_default_thickness			= 0.5f;
+
+	if (!ini || !ini->section_exist(section) || !ini->line_exist(section, "thickness"))
+		return;
+
+	LPCSTR thickness_sect		= ini->r_string(section, "thickness");
+	IKinematics* kinematics		= smart_cast<IKinematics*>(m_object->Visual());
+	if (!kinematics || !ini->section_exist(thickness_sect))
+	{
+		Msg						("! [%s]: thickness section [%s] not found, bone materials decide", section, thickness_sect);
+		return;
+	}
+
+	m_default_thickness			= READ_IF_EXISTS(ini, r_float, thickness_sect, "default", 0.5f);
+	m_bone_thickness.assign		(kinematics->LL_BoneCount(), m_default_thickness);
+
+	// A bone the visual does not have is a typo or a different skeleton: say so once per section and
+	// bone, not on every spawn, and leave it out.
+	static xr_set<xr_string>	reported;
+
+	CInifile::Sect& lines		= ini->r_section(thickness_sect);
+	for (CInifile::SectCIt i = lines.Data.begin(); lines.Data.end() != i; ++i)
+	{
+		if (!xr_strcmp(*i->first, "default"))
+			continue;
+
+		u16 bone_id				= kinematics->LL_BoneID(i->first);
+		if (BI_NONE == bone_id)
+		{
+			xr_string key		= xr_string(thickness_sect) + "|" + *i->first;
+			if (reported.insert(key).second)
+				Msg				("! [%s]: visual [%s] has no bone [%s], its thickness is ignored", thickness_sect, *m_object->cNameVisual(), *i->first);
+			continue;
+		}
+
+		m_bone_thickness[bone_id]	= (float)atof(*i->second);
+	}
 }

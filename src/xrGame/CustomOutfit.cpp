@@ -8,6 +8,7 @@
 #include "game_cl_base.h"
 #include "Level.h"
 #include "BoneProtections.h"
+#include "Hit.h"
 #include "../Include/xrRender/Kinematics.h"
 #include "player_hud.h"
 
@@ -150,7 +151,7 @@ float CCustomOutfit::GetBoneArmor(s16 element)
 	return m_boneProtection->getBoneArmor(element);
 }
 
-float CCustomOutfit::HitThroughArmor( float hit_power, s16 element, float ap, float armor_frac, bool& add_wound )
+float CCustomOutfit::HitThroughArmor( float hit_power, s16 element, float ap, float armor_frac, float pierce, bool& add_wound )
 {
 	float NewHitPower = hit_power;
 	float BoneArmor = m_boneProtection->getBoneArmor(element)*GetCondition();
@@ -158,18 +159,9 @@ float CCustomOutfit::HitThroughArmor( float hit_power, s16 element, float ap, fl
 	if( ap > EPS && ap > BoneArmor )
 	{
 		//пуля пробила бронь
-		// The floor belongs on the FRACTION, not on the resulting hit power. This is CoP's form
-		// (GunsXRay CustomOutfit.cpp, MP branch); CS transcribed it onto NewHitPower, which turns
-		// hit_fraction_actor into an absolute cost in health units -- a flat 0.5 in the novice
-		// suit, 0.3 in the bandit/stalker one. Once GS's low k_hit values dropped the raw damage
-		// below that floor it became the binding term for nearly every hit, so caliber, armor tier
-		// and distance all stopped mattering and a worn novice suit was worse than no suit at all.
-		float hit_fraction = ( ap - BoneArmor ) / ap;
-		if ( hit_fraction < m_boneProtection->m_fHitFracActor )
-		{
-			hit_fraction = m_boneProtection->m_fHitFracActor;
-		}
-		NewHitPower *= hit_fraction;
+		// the same rule as a stalker's bone armour (CAI_Stalker::Hit): the ammo's k_pierce of the
+		// hit when the round only just beats the (worn) armour, the whole hit from twice it up
+		NewHitPower *= PiercedHitFraction( ap, BoneArmor, pierce );
 
 		if ( !IsGameTypeSingle() )
 		{
@@ -184,7 +176,8 @@ float CCustomOutfit::HitThroughArmor( float hit_power, s16 element, float ap, fl
 	else
 	{
 		//пуля НЕ пробила бронь
-		// the ammo's k_armor_frac scales what a stopped round still deals (SHit::armor_frac)
+		// what a stopped round still deals: the ammo's k_armor_frac times the suit's own
+		// hit_fraction_actor (1 = the suit adds no resistance to behind-armour damage)
 		NewHitPower *= m_boneProtection->m_fHitFracActor * armor_frac;
 		add_wound = false; 	//раны нет
 		Hit( NewHitPower, ALife::eHitTypeFireWound );

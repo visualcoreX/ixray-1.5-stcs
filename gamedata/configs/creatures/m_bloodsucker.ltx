@@ -272,6 +272,7 @@ Morale_Despondent_Threashold  = 0.5
 ; Damages
 ;-------------------------------------------------------------------------
 damage          = m_bloodsucker_damage
+thickness       = m_bloodsucker_thickness
 
 
 critical_wound_threshold    = -1; 1.1 ;1.1
@@ -576,7 +577,6 @@ ce_power      	= 3.0 ;0.7 ; power
 ;*********************************************************************************
 
 [bloodsucker_weak]:m_bloodsucker_e
-invisible_hit_factor = 0.7
 $spawn        	= "monsters\bloodsuckers\bloodsucker_01_weak"
 visual        	= monsters\krovosos\krovosos
 icon        	= ui_npc_monster_krovosos
@@ -586,7 +586,7 @@ immunities_sect = bloodsucker_immunities_weak
 attack_params   = bloodsucker_attack_params_weak
 spec_rank     	= weak
 community     	= bloodsucker
-
+invisible_hit_factor = 0.5
 
 [bloodsucker_immunities_weak]
 burn_immunity   		= 0.1
@@ -597,7 +597,7 @@ radiation_immunity		= 0.0
 telepatic_immunity  	= 0.0
 chemical_burn_immunity  = 0.1
 explosion_immunity    	= 0.6
-fire_wound_immunity   	= 1.6 ; orig 0.6 (x2 tougher: was 5.214)
+fire_wound_immunity   	= 1.0 ; orig 0.6 (x2 tougher: was 5.214)
 
 ;*********************************************************************************
 ; WEAK PROFILE
@@ -622,7 +622,6 @@ stand_attack_run_0 =  bloodsucker_weak_run_attack_sect
 ;value2      = 0.60,   0.2,        20,        0.0, 0.5, 1.50,     -1.2, 1.2, -1.2, 1.2,         2.2
 
 [bloodsucker_normal]:m_bloodsucker_e
-invisible_hit_factor = 0.6
 $spawn        = "monsters\bloodsuckers\bloodsucker_02_normal"
 visual        = monsters\krovosos\krovosos
 
@@ -633,7 +632,7 @@ immunities_sect   = bloodsucker_immunities_normal
 attack_params   = bloodsucker_attack_params_normal
 spec_rank     = normal
 community     = bloodsucker
-
+invisible_hit_factor = 0.4
 
 [bloodsucker_immunities_normal]
 burn_immunity     		= 0.1
@@ -644,7 +643,7 @@ radiation_immunity   	= 0.0
 telepatic_immunity    	= 0.0
 chemical_burn_immunity  = 0.1
 explosion_immunity    	= 0.5
-fire_wound_immunity   	= 1.2  ; orig 0.5 (x2 tougher: was 4.345)
+fire_wound_immunity   	= 0.8  ; orig 0.5 (x2 tougher: was 4.345)
 
 ;*********************************************************************************
 ; NORMAL PROFILE
@@ -673,7 +672,6 @@ value2      = 0.60,   0.6,        900,       0.0, 0.5, 3.00,     -1.2, 1.2, -1.2
 
 
 [bloodsucker_strong]:m_bloodsucker_e
-invisible_hit_factor = 0.5
 $spawn        = "monsters\bloodsuckers\bloodsucker_03_strong"
 ;visual        = monsters\krovosos\krovosos_strong
 visual        = monsters\krovosos\krovosos
@@ -685,6 +683,7 @@ immunities_sect   = bloodsucker_immunities_strong
 attack_params   = bloodsucker_attack_params_strong
 spec_rank     = strong
 community     = bloodsucker
+invisible_hit_factor = 0.3
 
 [bloodsucker_immunities_strong]
 burn_immunity     		= 0.05
@@ -695,7 +694,7 @@ radiation_immunity    	= 0.0
 telepatic_immunity    	= 0.0
 chemical_burn_immunity  = 0.05
 explosion_immunity    	= 0.2
-fire_wound_immunity  	= 0.8 ; orig 0.2 (x2 tougher: was 1.738)
+fire_wound_immunity  	= 0.6 ; orig 0.2 (x2 tougher: was 1.738)
 
 ;*********************************************************************************
 ; STRONG PROFILE
@@ -772,7 +771,7 @@ radiation_immunity      = 0.0 ;0.5
 telepatic_immunity      = 0.0
 chemical_burn_immunity	= 0.2
 explosion_immunity      = 0.2
-fire_wound_immunity     = 0.8 ; orig 0.2 (x2 tougher: was 1.738)
+fire_wound_immunity     = 0.5 ; orig 0.2 (x2 tougher: was 1.738)
 
 [bloodsucker_jumper]:bloodsucker_jumper_deadly
 $spawn        = "monsters\military\bloodsucker_jumper"
@@ -828,7 +827,7 @@ radiation_immunity    	= 0.0
 telepatic_immunity    	= 0.0
 chemical_burn_immunity  = 0.05
 explosion_immunity    	= 0.05
-fire_wound_immunity  	= 0.8 ; orig 0.2 (x2 tougher: was 1.738)
+fire_wound_immunity  	= 0.6 ; orig 0.2 (x2 tougher: was 1.738)
 
 [bloodsucker_redhunter]:bloodsucker_redforest
 $spawn        = "monsters\bloodsuckers\bloodsucker_redhunter"
@@ -857,7 +856,7 @@ radiation_immunity    	= 0.0
 telepatic_immunity    	= 0.0
 chemical_burn_immunity  = 0.01
 explosion_immunity    	= 0.01
-fire_wound_immunity   	= 0.8 ; orig 0.2 (x2 tougher: was 1.738)
+fire_wound_immunity   	= 0.5 ; orig 0.2 (x2 tougher: was 1.738)
 
 [bloodsucker_marsh]:bloodsucker_weak
 $spawn        	= "monsters\bloodsuckers\bloodsucker_marsh"
@@ -865,10 +864,41 @@ visual        	= monsters\krovosos\krovosos_green
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; tuned down from GS 0.5/0.23 to keep FMJ at the old CS level
 ;***************************************************************
 [bloodsucker_protections]
 skin_armor				= 0.28      ;0.293
-hit_fraction_monster	= 0.15   ;0.104
+hit_fraction_monster	= 1.2
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, arms 0.2, legs 0.3
+[m_bloodsucker_thickness]
+default				= 0.5
+
+bip01_spine             = 0.75
+bip01_spine1            = 0.75
+bip01_spine2            = 0.75
+bip01_spine3            = 0.75
+bip01_pelvis            = 0.75
+bip01_l_clavicle        = 0.75
+bip01_r_clavicle        = 0.75
+
+bip01_neck              = 0.5
+bip01_head              = 0.5
+
+bip01_l_upperarm        = 0.4
+bip01_l_forearm         = 0.4
+bip01_l_hand            = 0.4
+bip01_r_upperarm        = 0.4
+bip01_r_forearm         = 0.4
+bip01_r_hand            = 0.4
+
+bip01_l_thigh           = 0.4
+bip01_l_calf            = 0.4
+bip01_l_foot            = 0.4
+bip01_r_thigh           = 0.4
+bip01_r_calf            = 0.4
+bip01_r_foot            = 0.4

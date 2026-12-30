@@ -306,20 +306,17 @@ void	CBaseMonster::Hit							(SHit* pHDS)
 		float	hit_power	= HDS.power;
 		float	ap			= HDS.armor_piercing;
 
-		// The round's k_skin_frac scales the skin's hit_fraction both ways: the share of a stopped
-		// round, and the floor of a piercing one. That floor is in health, not a share of the hit
-		// (as in CS's stalker armour), so it is all a weak piercing hit -- a pellet -- comes to.
-		hit_fraction		*= HDS.skin_frac;
-
 		if (ap > EPS && ap > skin_armor)
 		{
-			hit_power		*= (ap - skin_armor) / ap;
-			if (hit_power < hit_fraction)
-				hit_power	= hit_fraction;
+			// pierced: k_pierce of the hit when the round only just beats the skin, the whole hit
+			// from twice the skin up (PiercedHitFraction)
+			hit_power		*= PiercedHitFraction(ap, skin_armor, HDS.pierce);
 		}
 		else
 		{
-			hit_power		*= hit_fraction;
+			// the skin stopped the round: what gets through is the ammo's k_skin_frac times the
+			// skin's own hit_fraction_monster (1 = no extra resistance to behind-skin damage)
+			hit_power		*= hit_fraction * HDS.skin_frac;
 			HDS.add_wound	= false;
 		}
 

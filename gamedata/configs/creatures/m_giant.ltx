@@ -227,6 +227,7 @@ attack_effector			= m_giant_attack_effector
 attack_params			= m_gigant_attack_params
 step_params				= m_gigant_step_params
 damage					= m_giant_damage
+thickness		= m_giant_thickness
 threaten_effector		= pseudogigant_threaten_effector
 
 
@@ -416,10 +417,33 @@ community			= pseudo_gigant
 
 ;***************************************************************
 ; Gunslinger skin armour (ported 2026-08-09, engine: CBaseMonster::Hit).
-; A bullet whose k_ap beats skin_armor is scaled by (k_ap-skin)/k_ap but never below
-; hit_fraction_monster; one that does not pierce keeps only hit_fraction_monster.
+; A bullet whose k_ap beats skin_armor keeps its ammo's k_pierce of the hit just above the
+; skin, rising to the whole hit at twice the skin; one that does not pierce keeps the ammo's
+; k_skin_frac times hit_fraction_monster (1 = the skin adds no resistance of its own).
 ; tuned down from GS 0.6/0.2: 140 shots FMJ / 120 AP, not GS's 379 FMJ / 125 AP
 ;***************************************************************
 [giant_protections]
 skin_armor				= 0.247
-hit_fraction_monster	= 0.134
+hit_fraction_monster	= 0.8
+
+
+; Bone thickness (see [stalker_thickness] in m_stalker.ltx): torso 0.75, head 0.5, arms 0.2, the massive legs 0.75 like the body
+[m_giant_thickness]
+default				= 0.5
+
+bone01                  = 0.75
+bip01_pelvis            = 0.75
+bip01_spine             = 0.75
+
+bip01_neck              = 0.5
+bip01_head              = 0.5
+
+bip01_l_upperarm        = 0.2
+bip01_l_hand            = 0.2
+bip01_r_upperarm        = 0.2
+bip01_r_hand            = 0.2
+
+bip01_l_calf            = 0.75
+bip01_l_foot            = 0.75
+bip01_r_calf            = 0.75
+bip01_r_foot            = 0.75

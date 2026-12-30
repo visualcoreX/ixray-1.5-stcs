@@ -404,7 +404,7 @@ void CEntityCondition::UpdateCondition()
 
 
 
-float CEntityCondition::HitOutfitEffect( float hit_power, ALife::EHitType hit_type, s16 element, float ap, float armor_frac, bool& add_wound )
+float CEntityCondition::HitOutfitEffect( float hit_power, ALife::EHitType hit_type, s16 element, float ap, float armor_frac, float pierce, bool& add_wound )
 {
     CInventoryOwner* pInvOwner		= smart_cast<CInventoryOwner*>(m_object);
 	if(!pInvOwner)					return hit_power;
@@ -418,7 +418,7 @@ float CEntityCondition::HitOutfitEffect( float hit_power, ALife::EHitType hit_ty
 
 	if ( hit_type == ALife::eHitTypeFireWound )
 	{
-		new_hit_power				= pOutfit->HitThroughArmor( hit_power, element, ap, armor_frac, add_wound );
+		new_hit_power				= pOutfit->HitThroughArmor( hit_power, element, ap, armor_frac, pierce, add_wound );
 	}
 	else
 	{
@@ -544,7 +544,7 @@ CWound* CEntityCondition::ConditionHit(SHit* pHDS)
 	
 	float hit_power_org = pHDS->damage();
 	float hit_power = hit_power_org;
-	hit_power = HitOutfitEffect( hit_power_org, pHDS->hit_type, pHDS->boneID, pHDS->armor_piercing, pHDS->armor_frac, bAddWound );
+	hit_power = HitOutfitEffect( hit_power_org, pHDS->hit_type, pHDS->boneID, pHDS->armor_piercing, pHDS->armor_frac, pHDS->pierce, bAddWound );
 
 	// A mutant's damage to the actor, scaled by its actor_hit_damage_factor once the suit has had
 	// its share. The suit takes its wound protection OFF the blow (HitOutfitEffect), so scaling the

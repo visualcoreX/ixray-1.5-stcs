@@ -60,6 +60,7 @@ struct SBullet
 	float			armor_piercing		;			// ap
 	float			armor_frac			;			// k_armor_frac of the cartridge
 	float			skin_frac			;			// k_skin_frac of the cartridge
+	float			pierce				;			// k_pierce of the cartridge
 	float			wallmark_size		;
 	//-------------------------------------------------------------------
 	u8				m_u8ColorID			;
@@ -73,6 +74,32 @@ struct SBullet
 	const xr_vector<ref_sound>* whine_sounds = nullptr;	// whine pool of the cartridge (ammo section override or bullet_manager default)
 	//---------------------------------
 	u16				targetID			;
+	//---------------------------------
+	// Bones this bullet has already hit, as (object ID, bone ID). A bullet that pierces a bone used to
+	// touch it twice -- going in and, from inside, coming out -- and overlapping bone shapes (a stalker's
+	// torso) are entered from inside one another, so one bone could come up several times, each time
+	// as a full hit and another penetration loss of speed. firetrace_callback skips a bone listed here;
+	// neighbouring bones still take their hit. Best effort: once full, later bones are not recorded.
+	enum			{ hit_bones_max = 16 };
+	u16				hit_bones_obj	[hit_bones_max];
+	u16				hit_bones_bone	[hit_bones_max];
+	u8				hit_bones_count		= 0;
+
+	bool			WasBoneHit			(u16 obj_id, u16 bone_id) const
+	{
+		for (u8 i = 0; i < hit_bones_count; ++i)
+			if (hit_bones_obj[i] == obj_id && hit_bones_bone[i] == bone_id)
+				return		true;
+		return				false;
+	}
+	void			AddBoneHit			(u16 obj_id, u16 bone_id)
+	{
+		if (hit_bones_count >= hit_bones_max)
+			return;
+		hit_bones_obj	[hit_bones_count]	= obj_id;
+		hit_bones_bone	[hit_bones_count]	= bone_id;
+		++hit_bones_count;
+	}
 	//---------------------------------
 	bool			density_mode		;
 	float			density				;

@@ -333,6 +333,7 @@ void CBulletManager::DynamicObjectHit	(CBulletManager::_event& E)
 		Hit.BulletID		= E.bullet.m_dwID;
 		Hit.armor_frac		= E.bullet.armor_frac;
 		Hit.skin_frac		= E.bullet.skin_frac;
+		Hit.pierce			= E.bullet.pierce;
 
 		NET_Packet			np;
 		Hit.Write_Packet	(np);
@@ -414,6 +415,13 @@ bool CBulletManager::ObjectHit( SBullet_Hit* hit_res, SBullet* bullet, const Fve
 
 	SGameMtl* mtl = GMLib.GetMaterialByIdx( target_material );
 	float mtl_ap = mtl->fShootFactor;
+	// A creature whose section names a `thickness` section has its own value per bone in place of the
+	// bone material's (0.75 for every creatures\* material), so a limb can let through a round the torso
+	// stops. It decides only whether the bullet goes on and how much speed it keeps; the hit itself is
+	// the creature's armour's business.
+	if ( R.O )
+		if ( CEntity* entity = smart_cast<CEntity*>(R.O) )
+			entity->BoneThickness( (u16)R.element, mtl_ap );
 	float shoot_factor = 0.0f; //default >> пуля НЕ пробила материал!
 	float ap = bullet->armor_piercing;
 

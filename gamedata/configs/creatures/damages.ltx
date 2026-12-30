@@ -31,21 +31,21 @@ bip01_spine1 		 		= 1, 0.05
 bip01_spine2 		 		= 1, 0.05
 
 bip01_l_clavicle	 		= 1, 0.05
-bip01_l_upperarm	 		= 1, 0.05
-bip01_l_forearm	 	 		= 1, 0.05
-bip01_l_hand	 	 		= 1, 0.05
+bip01_l_upperarm	 		= 1, 0.025
+bip01_l_forearm	 	 		= 1, 0.025
+bip01_l_hand	 	 		= 1, 0.025
 
 bip01_r_clavicle	 		= 1, 0.05
-bip01_r_upperarm	 		= 1, 0.05
-bip01_r_forearm	 	 		= 1, 0.05
-bip01_r_hand	 	 		= 1, 0.05
+bip01_r_upperarm	 		= 1, 0.025
+bip01_r_forearm	 	 		= 1, 0.025
+bip01_r_hand	 	 		= 1, 0.025
 
-bip01_l_thigh	 	 		= 1, 0.05
-bip01_l_calf	 	 		= 1, 0.05
-bip01_l_foot	 	 		= 1, 0.05
-bip01_r_thigh	 	 		= 1, 0.05
-bip01_r_calf	 	 		= 1, 0.05
-bip01_r_foot	 	 		= 1, 0.05
+bip01_l_thigh	 	 		= 1, 0.025
+bip01_l_calf	 	 		= 1, 0.025
+bip01_l_foot	 	 		= 1, 0.025
+bip01_r_thigh	 	 		= 1, 0.025
+bip01_r_calf	 	 		= 1, 0.025
+bip01_r_foot	 	 		= 1, 0.025
 
 
 [body_damage_2]
@@ -71,6 +71,28 @@ bip01_r_thigh	 	 		= 1, 0.1
 bip01_r_calf	 	 		= 1, 0.1
 bip01_r_foot	 	 		= 1, 0.1
 
+[body_damage_2a]
+bip01_pelvis 				= 1, 0.2
+bip01_spine 		 		= 1, 0.2
+bip01_spine1 		 		= 1, 0.2
+bip01_spine2 		 		= 1, 0.2
+
+bip01_l_clavicle	 		= 1, 0.2
+bip01_l_upperarm	 		= 1, 0.1
+bip01_l_forearm	 	 		= 1, 0.1
+bip01_l_hand	 	 		= 1, 0.1
+
+bip01_r_clavicle	 		= 1, 0.2
+bip01_r_upperarm	 		= 1, 0.1
+bip01_r_forearm	 	 		= 1, 0.1
+bip01_r_hand	 	 		= 1, 0.1
+
+bip01_l_thigh	 	 		= 1, 0.2
+bip01_l_calf	 	 		= 1, 0.1
+bip01_l_foot	 	 		= 1, 0.1
+bip01_r_thigh	 	 		= 1, 0.2
+bip01_r_calf	 	 		= 1, 0.1
+bip01_r_foot	 	 		= 1, 0.1
 
 [body_damage_3]
 bip01_pelvis 				= 1, 0.3
@@ -515,6 +537,14 @@ eye_left 			 		= 1.0, 0.0
 eye_right 			 		= 1.0, 0.0
 jaw_1 		 		 		= 1.0, 0.0
 
+[head_damage_2a]
+bip01_neck 			 		= 1.0, 0.1
+bip01_head 			 		= 1.0, 0.1
+eyelid_1 			 		= 1.0, 0.1
+eye_left 			 		= 1.0, 0.1
+eye_right 			 		= 1.0, 0.1
+jaw_1 		 		 		= 1.0, 0.1
+
 
 [head_damage_3]
 bip01_neck 			 		= 1.0, 0.35
@@ -553,130 +583,134 @@ jaw_1 		 		 		= 1.0, 0.4
 ;***************************************************************
 ; FULL SECTIONS
 ;***************************************************************
+; hit_fraction: the share of a round STOPPED by the armour (k_ap <= bone armour) that still
+; reaches the stalker, times the ammo's k_armor_frac (CAI_Stalker::Hit). 1 = the armour adds
+; no resistance of its own to behind-armour damage; heavy suits 0.95, exoskeletons 0.9.
+; A round that pierces ignores it (the ammo's k_pierce decides, see PiercedHitFraction).
 [stalker_hero_1]:body_damage_1,head_damage_1
-hit_fraction				= 0.1
+hit_fraction				= 1
 
 [stalker_lesnik_1]:body_damage_lesnik,head_damage_lesnik
-hit_fraction				= 0.1
+hit_fraction				= 1
 
 [stalker_bandit_1]:body_damage_1_h,head_damage_1
-hit_fraction				= 0.7	; orig 0.5 (GS hit_fraction_npc)
+hit_fraction				= 1
 
-[stalker_bandit_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+[stalker_bandit_2]:body_damage_2a,head_damage_1
+hit_fraction				= 1
 
 [stalker_bandit_3]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_bandit_4]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 1
 
-[stalker_dolg_1]:body_damage_2,head_damage_2
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+[stalker_dolg_1]:body_damage_2,head_damage_2a
+hit_fraction				= 1
 
 [stalker_dolg_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_dolg_3]:body_damage_4,head_damage_3
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_dolg_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.25	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
 [stalker_freedom_1]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_freedom_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_freedom_3]:body_damage_3,head_damage_2
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_freedom_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.25	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
-[stalker_merc_1]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+[stalker_merc_1]:body_damage_2a,head_damage_1
+hit_fraction				= 1
 
-[stalker_merc_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+[stalker_merc_2]:body_damage_2a,head_damage_1
+hit_fraction				= 1
 
-[stalker_merc_3]:body_damage_2,head_damage_1
-hit_fraction				= 0.4	; orig 0.3 (GS hit_fraction_npc)
+[stalker_merc_3]:body_damage_2a,head_damage_1
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_merc_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.25	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
-[stalker_monolith_1]:body_damage_2,head_damage_2
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+[stalker_monolith_1]:body_damage_2a,head_damage_2a
+hit_fraction				= 1
 
 [stalker_monolith_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_monolith_3]:body_damage_4,head_damage_3
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_monolith_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.25	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
 [stalker_nebo_1]:body_damage_2,head_damage_1
-hit_fraction				= 0.3
+hit_fraction				= 1
 
 [stalker_nebo_2]:body_damage_2,head_damage_3
-hit_fraction				= 0.2
+hit_fraction				= 1
 
 [stalker_nebo_3]:body_damage_2,head_damage_3
-hit_fraction				= 0.2
+hit_fraction				= 1
 
 [stalker_neutral_1]:body_damage_1,head_damage_1
-hit_fraction				= 0.7	; orig 0.5 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_neutral_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_neutral_3]:body_damage_4,head_damage_3
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_neutral_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.25	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
 [stalker_oon_1]:body_damage_2,head_damage_1
-hit_fraction				= 0.1
+hit_fraction				= 1
 
 [stalker_oon_2]:body_damage_2,head_damage_1
-hit_fraction				= 0.1
+hit_fraction				= 1
 
 [stalker_soldier_1]:body_damage_2,head_damage_1
-hit_fraction				= 0.6	; orig 0.3 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 [stalker_soldier_2]:body_damage_3,head_damage_2
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_soldier_3]:body_damage_3,head_damage_3
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 [stalker_soldier_4]:body_damage_4,head_damage_3
-hit_fraction				= 0.4	; orig 0.1 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 ; GS puts zombified stalkers on body_damage_2: CS's body_damage_5 is 0.7 armour, above
 ; anything the GS cartridge table can pierce, which left pistols out-damaging rifles.
 [stalker_zombied_1]:body_damage_2,head_damage_2	; orig body_damage_5,head_damage_5 (GS)
-hit_fraction				= 0.7	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 ; GS puts zombified stalkers on body_damage_2: CS's body_damage_5 is 0.7 armour, above
 ; anything the GS cartridge table can pierce, which left pistols out-damaging rifles.
 [stalker_zombied_2]:body_damage_2,head_damage_2	; orig body_damage_5,head_damage_5 (GS)
-hit_fraction				= 0.6	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 1
 
 ; GS puts zombified stalkers on body_damage_2: CS's body_damage_5 is 0.7 armour, above
 ; anything the GS cartridge table can pierce, which left pistols out-damaging rifles.
 [stalker_zombied_3]:body_damage_2,head_damage_2	; orig body_damage_5,head_damage_5 (GS)
-hit_fraction				= 0.4	; orig 0.2 (GS hit_fraction_npc)
+hit_fraction				= 0.95	; heavy armour
 
 ; GS puts zombified stalkers on body_damage_2: CS's body_damage_5 is 0.7 armour, above
 ; anything the GS cartridge table can pierce, which left pistols out-damaging rifles.
 [stalker_zombied_4]:body_damage_2,head_damage_2	; orig body_damage_5,head_damage_5 (GS)
-hit_fraction				= 0.25	; orig 0.15 (GS hit_fraction_npc)
+hit_fraction				= 0.9	; exoskeleton
 
 
 ; Two extra points on the actor armour ladder, used only by the Duty science suit's upgrade tree.

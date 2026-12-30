@@ -240,18 +240,15 @@ void CAI_Stalker::Hit			(SHit* pHDS)
 
 		if( ap > EPS && ap > BoneArmor )
 		{
-			float d_ap = ap - BoneArmor;
-			hit_power *= ( d_ap / ap );
-
-			if ( hit_power < m_boneHitProtection->m_fHitFrac )
-			{
-				hit_power = m_boneHitProtection->m_fHitFrac;
-			}
+			// pierced: k_pierce of the hit when the round only just beats the armour, the whole
+			// hit from twice the armour up (PiercedHitFraction)
+			hit_power *= PiercedHitFraction( ap, BoneArmor, HDS.pierce );
 			if ( hit_power < 0.0f )	{	hit_power = 0.0f;	}
 		}
 		else
 		{
-			// the armour stopped the round: the ammo's k_armor_frac scales what still gets through
+			// the armour stopped the round: what gets through is the ammo's k_armor_frac times the
+			// armour's own hit_fraction (1 = no extra resistance to behind-armour damage)
 			hit_power *= m_boneHitProtection->m_fHitFrac * HDS.armor_frac;
 			HDS.add_wound = false;
 		}// if >=

@@ -35,7 +35,8 @@ void SBoneProtections::reload(const shared_str& bone_sect, IKinematics* kinemati
 	VERIFY(kinematics);
 	m_bones_koeff.clear();
 
-	m_fHitFrac = READ_IF_EXISTS(pSettings, r_float, bone_sect, "hit_fraction",	0.1f);
+	// share of a stopped round that still reaches the stalker, times the ammo's k_armor_frac
+	m_fHitFrac = READ_IF_EXISTS(pSettings, r_float, bone_sect, "hit_fraction",	1.0f);
 
 	m_default.koeff		= 1.0f;
 	m_default.armor	= 0.0f;
