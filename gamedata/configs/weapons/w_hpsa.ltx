@@ -179,7 +179,7 @@ scope_zoom_factor	    		= 98
 ;звуки
 snd_draw							= weapons\p99\p99_draw
 snd_holster						= weapons\m1911\hide
-snd_shoot						= weapons\browning\browning_shoot, -1.1
+;snd_shoot						= weapons\browning\browning_shoot, -1.1
 snd_empty						= weapons\glock17\glock17_dry
 snd_reload						= weapons\browning\browning_reload
 snd_reload_empty				= weapons\browning\browning_reload_full
@@ -189,13 +189,31 @@ snd_reload_jammed				= weapons\grach\grach_revival
 snd_reload_jammed_detector	= weapons\grach\grach_revival_det
 snd_close						= $silent
 
+;firing sounds (1st person)
+snd_shoot_1p          = weapons\browning\browning_shoot_1p_01, -0.9
+snd_shoot_1p1         = weapons\browning\browning_shoot_1p_02, -0.9
+snd_shoot_1p2         = weapons\browning\browning_shoot_1p_03, -0.9
+snd_shoot_1p3         = weapons\browning\browning_shoot_1p_04, -0.9
+snd_shoot_1p4         = weapons\browning\browning_shoot_1p_05, -0.9
+snd_shoot_1p5         = weapons\browning\browning_shoot_1p_06, -0.9
+
+snd_silncer_shot_1p          = weapons\browning\browning_shoot_sil_1p_01, -0.9
+snd_silncer_shot_1p1         = weapons\browning\browning_shoot_sil_1p_02, -0.9
+snd_silncer_shot_1p2         = weapons\browning\browning_shoot_sil_1p_03, -0.9
+snd_silncer_shot_1p3         = weapons\browning\browning_shoot_sil_1p_04, -0.9
+snd_silncer_shot_1p4         = weapons\browning\browning_shoot_sil_1p_05, -0.9
+snd_silncer_shot_1p5         = weapons\browning\browning_shoot_sil_1p_06, -0.9
+
+volume_snd_shoot_1p          = 110
+volume_snd_silncer_shot_1p   = 110
+
 ;firing sounds (3rd person)
-;snd_shoot          = weapons\hpsa\hpsa_shoot_3p_01, -0.9
-;snd_shoot1         = weapons\hpsa\hpsa_shoot_3p_02, -0.9
-;snd_shoot2         = weapons\hpsa\hpsa_shoot_3p_03, -0.9
-;snd_shoot3         = weapons\hpsa\hpsa_shoot_3p_04, -0.9
-;snd_shoot4         = weapons\hpsa\hpsa_shoot_3p_05, -0.9
-;snd_shoot5         = weapons\hpsa\hpsa_shoot_3p_06, -0.9
+snd_shoot          = weapons\browning\browning_shoot_3p_01, -0.9
+snd_shoot1         = weapons\browning\browning_shoot_3p_02, -0.9
+snd_shoot2         = weapons\browning\browning_shoot_3p_03, -0.9
+snd_shoot3         = weapons\browning\browning_shoot_3p_04, -0.9
+snd_shoot4         = weapons\browning\browning_shoot_3p_05, -0.9
+snd_shoot5         = weapons\browning\browning_shoot_3p_06, -0.9
 
 snd_shoot_dist          = weapons\shared\gen_pistol_shoot_dist_01, -1.1
 snd_shoot_dist1         = weapons\shared\gen_pistol_shoot_dist_02, -1.1
@@ -210,12 +228,12 @@ volume_snd_silncer_shot    = 150
 snd_shoot_blend_dist_start = 30
 snd_shoot_blend_dist_end   = 60
 
-;snd_silncer_shot          = weapons\hpsa\hpsa_shoot_sil_3p_01, -0.9
-;snd_silncer_shot1         = weapons\hpsa\hpsa_shoot_sil_3p_02, -0.9
-;snd_silncer_shot2         = weapons\hpsa\hpsa_shoot_sil_3p_03, -0.9
-;snd_silncer_shot3         = weapons\hpsa\hpsa_shoot_sil_3p_04, -0.9
-;snd_silncer_shot4         = weapons\hpsa\hpsa_shoot_sil_3p_05, -0.9
-;snd_silncer_shot5         = weapons\hpsa\hpsa_shoot_sil_3p_06, -0.9
+snd_silncer_shot          = weapons\browning\browning_shoot_sil_3p_01, -0.9
+snd_silncer_shot1         = weapons\browning\browning_shoot_sil_3p_02, -0.9
+snd_silncer_shot2         = weapons\browning\browning_shoot_sil_3p_03, -0.9
+snd_silncer_shot3         = weapons\browning\browning_shoot_sil_3p_04, -0.9
+snd_silncer_shot4         = weapons\browning\browning_shoot_sil_3p_05, -0.9
+snd_silncer_shot5         = weapons\browning\browning_shoot_sil_3p_06, -0.9
 
 ;indoor sounds
 snd_shoot_1p_indoor               = weapons\shared\gen_tail_indoor_medium_1p_01
@@ -276,7 +294,7 @@ silencer_y 				= -20
 
 ;silencer_flame_particles 	= weapons\generic_weapon01
 silencer_smoke_particles 	= ghost_particles\weapons\suppressor_smoke_pistol_common
-snd_silncer_shot				= weapons\browning\browning_sil_shoot, -1.1
+;snd_silncer_shot				= weapons\browning\browning_sil_shoot, -1.1
 silencer_light_color			= 0.6,0.5,0.3
 silencer_light_range			= 0.01
 silencer_light_var_color	= 0.05
