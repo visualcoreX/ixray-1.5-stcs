@@ -23,6 +23,7 @@ CSoundRender_TargetA::~CSoundRender_TargetA()
 BOOL	CSoundRender_TargetA::_initialize		()
 {
 	inherited::_initialize();
+    cache_gain_hf = 1.f;
     // initialize buffer
 	A_CHK(alGenBuffers	(sdef_target_count, pBuffers));	
     alGenSources		(1, &pSource);
@@ -170,6 +171,14 @@ void	CSoundRender_TargetA::fill_parameters()
 	// scales it); a custom curve is already in the gain, which the sends get too.
 	const float		room_rolloff	= m_pEmitter->custom_attenuation() ? 0.f : psSoundRolloff*(SoundRenderA ? SoundRenderA->reverb_rolloff() : 1.f);
 	A_CHK(alSourcef	(pSource, AL_ROOM_ROLLOFF_FACTOR,	room_rolloff));
+
+	// Never carry the previous emitter's direct filter over to a 2D voice.
+	const float hf = SE->b2D ? 1.f : SE->occlusion.gain_hf;
+	if (SoundRenderA && hf != cache_gain_hf)
+	{
+		SoundRenderA->apply_occlusion_filter(pSource, hf);
+		cache_gain_hf = hf;
+	}
 
 	// Feed the reverb. Everything else was already in place -- the auxiliary slot, the EAXREVERB
 	// effect and the environment written into it every frame -- but a slot only hears what sources

@@ -220,9 +220,9 @@ float CSoundRender_Core::get_occlusion_to( const Fvector& hear_pt, const Fvector
 	return occ_value;
 }
 
-float CSoundRender_Core::get_occlusion(Fvector& P, float R, Fvector* occ)
+SoundOcclusion CSoundRender_Core::get_occlusion(Fvector& P, float R, Fvector* occ)
 {
-	float occ_value			= 1.f;
+	SoundOcclusion result;
 
 	// Calculate RAY params
 	Fvector base			= listener_position();
@@ -233,35 +233,52 @@ float CSoundRender_Core::get_occlusion(Fvector& P, float R, Fvector* occ)
 	pos.add					(P);
 	dir.sub					(pos,base);
 	range = dir.magnitude	();
+	if (range <= EPS_S) return result;
 	dir.div					(range);
 
-	if (0!=geom_MODEL){
-		bool bNeedFullTest	= true;
-		// 1. Check cached polygon
-		float _u,_v,_range;
-		if (CDB::TestRayTri(base,dir,occ,_u,_v,_range,true))
-			if (_range>0 && _range<range){occ_value=psSoundOcclusionScale; bNeedFullTest=false;}
-		// 2. Polygon doesn't picked up - real database query
-		if (bNeedFullTest){
+	if (geom_MODEL)
+	{
+		// A cached triangle proves that the ray is blocked, but not that
+		// its material is still the nearest one after the listener moves.
+		float u, v, hit;
+		if (s_occlusion.empty() && CDB::TestRayTri(base,dir,occ,u,v,hit,true) && hit>0 && hit<range)
+			result.gain = psSoundOcclusionScale;
+		else
+		{
+			// Normally one nearest-hit query. Only a transparent first hit
+			// requires checking for a solid surface behind it.
+			for (int pass = 0; pass < 2; ++pass)
+			{
+				const u32 options = pass ? 0 : CDB::OPT_ONLYNEAREST;
 #ifdef _EDITOR
-			ETOOLS::ray_options		(CDB::OPT_ONLYNEAREST);
-			ETOOLS::ray_query		(geom_MODEL,base,dir,range);
-			if (0!=ETOOLS::r_count()){ 
-				// cache polygon
-				const CDB::RESULT*	R_ = ETOOLS::r_begin			();
+				ETOOLS::ray_options(options);
+				ETOOLS::ray_query(geom_MODEL,base,dir,range);
+				const u32 count = ETOOLS::r_count();
+				const CDB::RESULT* hits = count ? ETOOLS::r_begin() : nullptr;
 #else
-			geom_DB.ray_options		(CDB::OPT_ONLYNEAREST);
-			geom_DB.ray_query		(geom_MODEL,base,dir,range);
-			if (0!=geom_DB.r_count()){ 
-				// cache polygon
-				const CDB::RESULT*	R_ = geom_DB.r_begin		();
-#endif            
-				const CDB::TRI&		T = geom_MODEL->get_tris	() [ R_->id ];
-				const Fvector*		V = geom_MODEL->get_verts	();
-				occ[0].set			(V[T.verts[0]]);
-				occ[1].set			(V[T.verts[1]]);
-				occ[2].set			(V[T.verts[2]]);
-				occ_value			= psSoundOcclusionScale;
+				geom_DB.ray_options(options);
+				geom_DB.ray_query(geom_MODEL,base,dir,range);
+				const u32 count = geom_DB.r_count();
+				const CDB::RESULT* hits = count ? geom_DB.r_begin() : nullptr;
+#endif
+				if (!count) break;
+				if (s_occlusion.empty())
+				{
+					for (int i=0; i<3; ++i) occ[i] = hits[0].verts[i];
+					result.gain = psSoundOcclusionScale;
+					break;
+				}
+				float nearest = FLT_MAX;
+				for (u32 i=0; i<count; ++i)
+				{
+					if (hits[i].range >= nearest) continue;
+					const u32 index = hits[i].material;
+					const SoundOcclusion& m = index < s_occlusion.size() ? s_occlusion[index] : s_occlusion_default;
+					if (m.gain == 1.f && m.gain_hf == 1.f) continue;
+					result = m;
+					nearest = hits[i].range;
+				}
+				if (nearest < FLT_MAX) break;
 			}
 		}
 	}
@@ -280,11 +297,11 @@ float CSoundRender_Core::get_occlusion(Fvector& P, float R, Fvector* occ)
 		if (0!=r_cnt){
 			for (u32 k=0; k<r_cnt; k++){
 				CDB::RESULT* R_	 = _B+k;
-				occ_value		*= *(float*)&R_->dummy;
+				result.gain		*= *(float*)&R_->dummy;
 			}
 		}
 	}
-	return occ_value;
+	return result;
 }
 
 

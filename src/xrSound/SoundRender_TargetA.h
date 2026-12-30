@@ -14,6 +14,7 @@ class CSoundRender_TargetA: public CSoundRender_Target
 	ALuint						pBuffers[sdef_target_count];
     float						cache_gain;
     float						cache_pitch;
+	float cache_gain_hf{1.f};
 	// the aux slot each send of this source currently goes to; ALuint(-1) = "not applied yet", which
 	// is neither a real slot nor AL_EFFECTSLOT_NULL, so the first fill always writes it
 	enum { max_sends = 4 };

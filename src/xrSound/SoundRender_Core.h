@@ -53,6 +53,11 @@ protected:
 
 	int									m_iPauseCounter;
 
+	// Indexed by the material index stored in the remapped CFORM triangles.
+	xr_vector<SoundOcclusion>			s_occlusion;
+	SoundOcclusion						s_occlusion_default;
+	void								occlusion_load();
+
 	// configs\sound_attenuation.ltx: a sound path (or the start of one) -> its distance curve; longest first
 	struct atten_rule
 	{
@@ -143,7 +148,7 @@ public:
 	virtual void						object_relcase			( CObject* obj );
 
 	virtual float						get_occlusion_to		( const Fvector& hear_pt, const Fvector& snd_pt, float dispersion=0.2f );
-	float								get_occlusion			( Fvector& P, float R, Fvector* occ );
+	SoundOcclusion						get_occlusion			( Fvector& P, float R, Fvector* occ );
 	CSoundRender_Environment*			get_environment			( const Fvector& P );
 
 	void								env_load				();

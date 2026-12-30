@@ -4,6 +4,12 @@
 
 #include "sound.h"
 
+struct SoundOcclusion
+{
+	float gain = 1.f;
+	float gain_hf = 1.f;
+};
+
 class CSoundRender_Core;
 class CSoundRender_Source;
 class CSoundRender_Emitter;

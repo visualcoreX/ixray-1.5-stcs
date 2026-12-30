@@ -41,7 +41,8 @@ public:
 
 	float						priority_scale;
 	float						smooth_volume;
-	float 						occluder_volume;		// USER
+	SoundOcclusion              occlusion;
+	SoundOcclusion              query_occlusion();
 	float						fade_volume;
 	float						curve_volume;			// the source's own distance curve, applied by us into AL_GAIN; 1 with OpenAL rolloff
 	float						envelope_volume;		// the fade-out laid over this instance (set_fade_out), into AL_GAIN; 1 without one

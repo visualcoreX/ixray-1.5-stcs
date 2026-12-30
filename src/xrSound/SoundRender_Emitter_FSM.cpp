@@ -5,7 +5,16 @@
 #include "SoundRender_Core.h"
 #include "SoundRender_Source.h"
 
+#include "..\xrServerEntities\ai_sounds.h"
+
 XRSOUND_API extern float psSoundCull;
+
+SoundOcclusion CSoundRender_Emitter::query_occlusion()
+{
+	if (b2D || owner_data->g_type == SOUND_TYPE_WORLD_AMBIENT)
+		return {};
+	return SoundRender->get_occlusion(p_source.position, .2f, occluder);
+}
 
 inline u32 calc_cursor(const float& fTimeStarted, float& fTime, const float& fTimeTotal, const WAVEFORMATEX& wfx)
 {
@@ -50,8 +59,8 @@ void CSoundRender_Emitter::update(float dt)
 		fTimeToStop							= fTime + get_length_sec();
 		fTimeToPropagade					= fTime;
 		fade_volume							= 1.f;
-		occluder_volume						= SoundRender->get_occlusion	(p_source.position,.2f,occluder);
-		smooth_volume						= p_source.base_volume*p_source.volume*(owner_data->s_type==st_Effect?psSoundVEffects*psSoundVFactor:psSoundVMusic)*(b2D?1.f:occluder_volume);
+		occlusion = query_occlusion();
+		smooth_volume						= p_source.base_volume*p_source.volume*(owner_data->s_type==st_Effect?psSoundVEffects*psSoundVFactor:psSoundVMusic)*occlusion.gain;
 		e_current = e_target= *SoundRender->get_environment	(p_source.position);
 		if (update_culling(dt))	
 		{
@@ -74,8 +83,8 @@ void CSoundRender_Emitter::update(float dt)
 		fTimeToStop							= 0xffffffff;
 		fTimeToPropagade					= fTime;
 		fade_volume							= 1.f;
-		occluder_volume						= SoundRender->get_occlusion	(p_source.position,.2f,occluder);
-		smooth_volume						= p_source.base_volume*p_source.volume*(owner_data->s_type==st_Effect?psSoundVEffects*psSoundVFactor:psSoundVMusic)*(b2D?1.f:occluder_volume);
+		occlusion = query_occlusion();
+		smooth_volume						= p_source.base_volume*p_source.volume*(owner_data->s_type==st_Effect?psSoundVEffects*psSoundVFactor:psSoundVMusic)*occlusion.gain;
 		e_current = e_target				= *SoundRender->get_environment	(p_source.position);
 		if (update_culling(dt))
 		{
@@ -225,12 +234,12 @@ IC void	volume_lerp(float& c, float t, float s, float dt)
 {
 	float diff		= t - c;
 	float diff_a	= _abs(diff);
-	if (diff_a<EPS_S) return;
+	if (diff_a<EPS_S) { c = t; return; }
 	float mot		= s*dt;
 	if (mot>diff_a) mot=diff_a;
 	c				+= (diff/diff_a)*mot;
 }
-#include "..\xrServerEntities\ai_sounds.h"
+
 BOOL CSoundRender_Emitter::update_culling(float dt)
 {
 	// The cull decision must NOT depend on the master volume sliders. Both tests below compare an
@@ -247,7 +256,7 @@ BOOL CSoundRender_Emitter::update_culling(float dt)
 
 	if (b2D)
 	{
-		occluder_volume		= 1.f;
+		occlusion = {};
 		curve_volume		= 1.f;
 		fade_volume			+= dt*10.f*(bStopping?-1.f:1.f);
 	}else{
@@ -262,13 +271,15 @@ BOOL CSoundRender_Emitter::update_culling(float dt)
 		fade_volume			+=	dt*10.f*fade_scale;
 
 		// Update occlusion
-		float occ			= (owner_data->g_type==SOUND_TYPE_WORLD_AMBIENT)?1.0f:SoundRender->get_occlusion	(p_source.position,.2f,occluder);
-		volume_lerp			(occluder_volume,occ,1.f,dt);
-		clamp				(occluder_volume,0.f,1.f);
+		const SoundOcclusion wanted = query_occlusion();
+		volume_lerp(occlusion.gain, wanted.gain, 1.f, dt);
+		volume_lerp(occlusion.gain_hf, wanted.gain_hf, 1.f, dt);
+		clamp(occlusion.gain, 0.f, 1.f);
+		clamp(occlusion.gain_hf, 0.f, 1.f);
 	}
 	clamp				(fade_volume,0.f,1.f);
 	// Update smoothing
-	smooth_volume		= .9f*smooth_volume + .1f*(p_source.base_volume*p_source.volume*master_volume*occluder_volume*fade_volume);
+	smooth_volume		= .9f*smooth_volume + .1f*(p_source.base_volume*p_source.volume*master_volume*occlusion.gain*fade_volume);
 	if (smooth_volume<cull)									return FALSE;	// allow volume to go up
 	// Here we has enought "PRIORITY" to be soundable
 	// If we are playing already, return OK

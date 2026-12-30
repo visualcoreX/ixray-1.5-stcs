@@ -72,6 +72,7 @@ void CSoundRender_Core::_initialize(int stage)
 	env_load					();
 	atten_load					();
 	reverb_load					();
+	occlusion_load();
 
 	bPresent					= TRUE;
 
@@ -344,6 +345,7 @@ void CSoundRender_Core::env_unload	()
 
 void CSoundRender_Core::_restart		()
 {
+	occlusion_load();
 	cache.destroy				();
 	cache.initialize			(psSoundCacheSizeMB*1024,cache_bytes_per_line);
 	env_apply					();
@@ -352,6 +354,71 @@ void CSoundRender_Core::_restart		()
 void CSoundRender_Core::set_handler(sound_event* E)
 {
 	Handler			= E;
+}
+
+static SoundOcclusion read_occlusion(CInifile& ini, LPCSTR name, SoundOcclusion fallback)
+{
+	if (!ini.line_exist("materials", name))
+		return fallback;
+	LPCSTR text = ini.r_string("materials", name);
+	SoundOcclusion value;
+	char extra;
+	if (!text || sscanf(text, "%f , %f %c", &value.gain, &value.gain_hf, &extra) != 2 ||
+		!_valid(value.gain) || !_valid(value.gain_hf) ||
+		value.gain < 0.f || value.gain > 1.f || value.gain_hf < 0.f || value.gain_hf > 1.f)
+	{
+		Msg("! SOUND: sound_occlusion.ltx: invalid gain, gain_hf for '%s', using fallback", name);
+		return fallback;
+	}
+	return value;
+}
+
+void CSoundRender_Core::occlusion_load()
+{
+	s_occlusion.clear();
+	s_occlusion_default = { psSoundOcclusionScale, 1.f };
+	string_path file;
+	if (!FS.path_exist("$game_config$") || !FS.exist(file, "$game_config$", "sound_occlusion.ltx"))
+		return;
+	CInifile ini(file);
+	if (!ini.section_exist("materials") ||
+		(ini.line_exist("occlusion", "enabled") && !ini.r_bool("occlusion", "enabled")))
+	{
+		Msg("SOUND: using legacy occlusion");
+		return;
+	}
+
+	// xrGame maps IDs to the order in CGameMtlLibrary::Load, including dynamic
+	// entries. Read just the names in that order, without linking xrSound to xrGame.
+	if (!FS.exist(file, "$game_data$", "gamemtl.xr"))
+		return;
+	IReader* library = FS.r_open(file);
+	if (!library) return;
+	enum { version = 0x1000, materials = 0x1002, material_main = 0x1000 };
+	if (library->find_chunk(version) && library->r_u16() == 1)
+	{
+		if (IReader* list = library->open_chunk(materials))
+		{
+			s_occlusion_default = read_occlusion(ini, "default", s_occlusion_default);
+			u32 id;
+			for (IReader* item = list->open_chunk_iterator(id); item; item = list->open_chunk_iterator(id, item))
+			{
+				SoundOcclusion value = s_occlusion_default;
+				if (item->find_chunk(material_main))
+				{
+					item->r_u32(); // material ID, not the CFORM index
+					xr_string name;
+					item->r_stringZ(name);
+					value = read_occlusion(ini, name.c_str(), value);
+				}
+				s_occlusion.push_back(value);
+			}
+			list->close();
+		}
+	}
+	FS.r_close(library);
+	Msg("SOUND: sound_occlusion.ltx: %u material indices, fallback %.2f / %.2f",
+		u32(s_occlusion.size()), s_occlusion_default.gain, s_occlusion_default.gain_hf);
 }
 
 void CSoundRender_Core::set_geometry_occ(CDB::MODEL* M)

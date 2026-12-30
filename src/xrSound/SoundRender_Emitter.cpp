@@ -30,7 +30,6 @@ CSoundRender_Emitter::CSoundRender_Emitter(void)
 //.	source						= NULL;
 	owner_data					= NULL;
 	smooth_volume				= 1.f;
-	occluder_volume				= 1.f;
 	fade_volume					= 1.f;
 	curve_volume				= 1.f;
 	envelope_volume				= 1.f;

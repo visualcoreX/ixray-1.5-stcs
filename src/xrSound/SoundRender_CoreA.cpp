@@ -184,6 +184,22 @@ void CSoundRender_CoreA::get_listener(CSoundRender_Environment& env)
     A_CHK(alEffecti(effect, AL_EAXREVERB_DECAY_HFLIMIT, (ALint)env.DecayHFLimit));
 }
 
+// EFX copies the filter parameters into the source at assignment. One
+// scratch filter serves all voices and leaves the reverb sends untouched.
+void CSoundRender_CoreA::apply_occlusion_filter(ALuint source, float gain_hf)
+{
+	if (!m_occlusion_filter) return;
+	if (gain_hf < 1.f)
+	{
+		A_CHK(alFilterf(m_occlusion_filter, AL_LOWPASS_GAINHF, gain_hf));
+		A_CHK(alSourcei(source, AL_DIRECT_FILTER, m_occlusion_filter));
+	}
+	else
+	{
+		A_CHK(alSourcei(source, AL_DIRECT_FILTER, AL_FILTER_NULL));
+	}
+}
+
 void  CSoundRender_CoreA::_restart()
 {
 	inherited::_restart();
@@ -317,6 +333,21 @@ void CSoundRender_CoreA::_initialize(int stage)
             alDeleteEffects(1, &effect);
     }
 
+    if (alGenFilters && alFilteri && alFilterf && alDeleteFilters)
+    {
+        alGetError();
+        alGenFilters(1, &m_occlusion_filter);
+        if (m_occlusion_filter)
+            alFilteri(m_occlusion_filter, AL_FILTER_TYPE, AL_FILTER_LOWPASS);
+        if (alGetError() != AL_NO_ERROR)
+        {
+            if (m_occlusion_filter) alDeleteFilters(1, &m_occlusion_filter);
+            m_occlusion_filter = AL_FILTER_NULL;
+        }
+    }
+    if (!m_occlusion_filter)
+        Msg("! SOUND: no EFX low-pass filter, using volume-only occlusion");
+
     m_max_sends                 = 1;
     alcGetIntegerv              (pDevice, ALC_MAX_AUXILIARY_SENDS, 1, &m_max_sends);
     m_max_sends                 = _max(m_max_sends, 1);
@@ -369,6 +400,11 @@ void CSoundRender_CoreA::_clear	()
 
     // the sources are gone, so nothing holds the slots any more
     conv_destroy                ();
+    if (m_occlusion_filter)
+    {
+        alDeleteFilters(1, &m_occlusion_filter);
+        m_occlusion_filter = AL_FILTER_NULL;
+    }
 
     // Reset the current context to NULL.
     alcMakeContextCurrent		(NULL);         

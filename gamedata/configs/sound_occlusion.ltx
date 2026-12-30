@@ -1,0 +1,58 @@
+; Окклюзия пространственного звука игрока. После правок выполните snd_restart.
+; Формат: имя материала из gamemtl.xr = громкость, ВЧ (оба числа от 0 до 1).
+; Громкость влияет на весь источник, включая посыл на ревербератор.
+; ВЧ дополнительно ослабляет верх прямого звука через OpenAL EFX.
+; 1.0 сохраняет исходный уровень, 0.5 даёт около -6 дБ, 0.25 около -12 дБ.
+; Для ВЧ это параметр фильтра, а не частота среза в герцах.
+; 1.0, 1.0 пропускает луч к следующей поверхности. Остальные не суммируются.
+; Берётся ближайшая к слушателю статическая преграда. Модель level.som
+; по-прежнему дополнительно ослабляет громкость там, где она есть.
+; default используется и для материалов без собственной строки.
+; enabled = false возвращает occlusion_scale из system.ltx без фильтра ВЧ.
+
+[occlusion]
+enabled = true
+
+[materials]
+;                                  громкость, ВЧ
+default                          = 0.75, 0.6
+
+; Камень и кладка
+materials\concrete               = 0.80, 0.60
+materials\bricks                 = 0.85, 0.65
+materials\stucco                 = 0.75, 0.75
+materials\flooring_tile          = 0.80, 0.60
+materials\asphalt                = 0.75, 0.60
+materials\shifer                 = 0.75, 0.75
+
+; Металл
+materials\metal                  = 0.80, 0.6
+materials\metal_plate            = 0.85, 0.8
+materials\metal_pipe             = 0.85, 0.8
+materials\tin                    = 0.85, 0.8
+materials\setka_rabica           = 1.00, 1.00
+
+; Дерево, стекло и ткань
+materials\wood                   = 0.80, 0.45
+materials\wooden_board           = 0.85, 0.55
+materials\tree_trunk             = 0.90, 0.45
+materials\glass                  = 0.95, 0.75
+materials\cloth                  = 0.95, 0.75
+
+; Грунт
+materials\earth                  = 0.75, 0.60
+materials\earth_slide            = 0.75, 0.60
+materials\earth_death            = 0.75, 0.60
+materials\gravel                 = 0.75, 0.60
+materials\dirt                   = 0.75, 0.60
+materials\sand                   = 0.75, 0.60
+materials\grass                  = 0.75, 0.60
+
+; Растительность, вода и служебные поверхности
+materials\bush                   = 0.95, 0.90
+materials\bush_sux               = 0.95, 0.90
+materials\water                  = 0.75, 0.25
+materials\water_radiation        = 0.75, 0.25
+materials\fake                   = 1.00, 1.00
+materials\fake_ladders           = 1.00, 1.00
+materials\death                  = 1.00, 1.00
