@@ -10,7 +10,7 @@
 //   m_collim_reflect        rgb = coating colour * strength for the current aim, w = F0 -- in the light that
 //                           falls on the glass (the sun, the way model_def_lq lights it)
 //   m_collim_reflect_ind    rgb = the same mirror's colour in the sky's light alone (0 = none)
-//   m_collim_cube           the dome the glass mirrors by (collim_cube_normal): x = curve
+//   m_collim_cube           the dome the glass mirrors by (collim_cube_normal): x = curve, y = sky only
 //   m_collim_reflect_shape  y = contrast,
 //                           z = how much the glass texture's alpha masks the mirror (0 = not at all),
 //                           w = the most indirect light the mirror takes (0 = no limit)
@@ -216,17 +216,10 @@ float	collim_alpha( float g )		{ return max( sqrt(2 / (g + 2)), 0.02 ); }
 // roughness), D * visibility * N.L, times pi: a light of colour c shines c * this at the highlight -- as bright
 // as Blinn's (g+8)/8 made it, so the configs' strengths keep their meaning. Against Blinn's plain lobe it has
 // a long soft tail round a small hot core, as glass shows it.
-float	collim_ggx( float3 n, float3 v, float3 l, float a )
+#include "ggx.h"
+float collim_ggx(float3 n, float3 v, float3 l, float a)
 {
-	float3	h		= normalize( l - v );
-	float	nh		= saturate( dot(n, h) );
-	float	nl		= saturate( dot(n, l) );
-	float	nv		= max( dot(n, -v), 0.001 );
-	float	a2		= a * a;
-	float	d		= nh * nh * (a2 - 1) + 1;
-	float	k		= a * 0.5;
-	float	vis		= 0.25 / ( (nl * (1 - k) + k) * (nv * (1 - k) + k) );
-	return	a2 / ( d * d ) * vis * nl;
+	return ggx_lobe(n, -v, l, a);
 }
 
 // All of them at once, in one pass over the lamps (n: the glass's normal facing the eye, v: from the eye):
@@ -275,7 +268,7 @@ float3	collim_lamps_spec( float3 p, float3 n, float3 v, float a )
 // looks at open sky (the mirror's own test) -- the light a worn patch of glass scatters
 float3	collim_env( float3 r, float a, float dr )
 {
-	float4	cube	= lens_cube_blur( r, lens_cube_lod(a, dr) );
+	float4	cube	= m_collim_cube.y > 0 ? 0 : lens_cube_blur( r, lens_cube_lod(a, dr) );
 	float3	tc		= sky_tc( r );
 	float3	sky		= m_sky_params.rgb * lerp( COLLIM_SKY0(tc).rgb, COLLIM_SKY1(tc).rgb, m_sky_params.w );
 	float3	hc		= ( r < 0 ) ? m_collim_hemi_neg.xyz : m_collim_hemi_pos.xyz;
@@ -375,7 +368,7 @@ float3	collim_reflection_dn( float3 v, float3 ng, float3 na, float3 dn )
 	// the cube: the world that way as it really is, lit already -- only the coating's colour, the Fresnel and the
 	// same contrast go on it; no open-sky test either, the cube has the roof in it
 	float	drc		= max( length(ddx(r)), length(ddy(r)) );
-	float4	cube	= lens_cube_blur( r, lens_cube_lod(LENS_CUBE_BLUR, drc) );
+	float4	cube	= m_collim_cube.y > 0 ? 0 : lens_cube_blur( r, lens_cube_lod(LENS_CUBE_BLUR, drc) );
 	float	clum	= max( dot(cube.rgb, float3(0.299, 0.587, 0.114)), 0.0001 );
 	float3	cube_m	= cube.rgb * pow( clum, m_collim_reflect_shape.y - 1 ) * f * m_collim_reflect.rgb * LENS_CUBE_GAIN;
 	return	lerp( sky_m, cube_m, cube.a );

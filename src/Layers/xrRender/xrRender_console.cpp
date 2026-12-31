@@ -159,6 +159,10 @@ float		ps_r2_ssaLOD_A				= 48.f	;
 float		ps_r2_ssaLOD_B				= 32.f	;
 // R3: the range of the cubemap the hud's glass mirrors (CRender::render_lens_cube), metres; 0 = no cubemap
 float		ps_r3_lens_cube_far			= 50.f	;
+#ifdef USE_DX10
+float ps_r3_ggx_env = 1.f;
+float ps_r3_ggx_env_gain = 1.f;
+#endif
 
 // R2-specific
 Flags32		ps_r2_ls_flags				= { R2FLAG_SUN 
@@ -182,7 +186,7 @@ Flags32		ps_r2_ls_flags_ext			= {
 // the first-person actor is invisible in the normal
 // pass, so the SMAP pass renders it explicitly (r__dsgraph_render.cpp) to get a self shadow. Toggle:
 // the "actor shadow" checkbox in the advanced video options, or `r__actor_shadow` in the console.
-Flags32 ps_r__common_flags = { R2FLAG_USE_BUMP | RFLAG_ACTOR_SHADOW | RFLAG_LENS_CUBE };
+Flags32 ps_r__common_flags = { R2FLAG_USE_BUMP | RFLAG_ACTOR_SHADOW | RFLAG_LENS_CUBE | RFLAG_GGX };
 
 // HUD contact shadows. Lengths are metres of TRUE geometry, not of the HUD-FOV picture: the models
 // really are a few dm across, so 0.35 already reaches across the whole weapon.
@@ -931,6 +935,11 @@ void		xrRender_initconsole	()
 	// the "SSS" checkbox in the advanced video options. Master switch for phase_hud_shadow -- the
 	// r2_hud_shadow* floats stay as the tuning knobs behind it.
 	CMD3(CCC_Mask, "r__hud_shadow", &ps_r__common_flags, RFLAG_HUD_SHADOW);
+	CMD3(CCC_Mask, "r3_ggx", &ps_r__common_flags, RFLAG_GGX);
+#ifdef USE_DX10
+	CMD4(CCC_Float, "r3_ggx_env", &ps_r3_ggx_env, 0.f, 1.f);
+	CMD4(CCC_Float, "r3_ggx_env_gain", &ps_r3_ggx_env_gain, 0.f, 8.f);
+#endif
 	// the "lens reflections" checkbox in the advanced video options: the R3 cube the hud's glass mirrors
 	// (CRender::render_lens_cube); off, the glass mirrors the weather's sky alone. r3_lens_cube_far is its range.
 	CMD3(CCC_Mask, "r3_lens_cube", &ps_r__common_flags, RFLAG_LENS_CUBE);

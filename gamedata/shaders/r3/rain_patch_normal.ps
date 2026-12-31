@@ -185,5 +185,10 @@ float4 main ( float2 tc : TEXCOORD0, float2 tcJ : TEXCOORD1 ) : SV_Target
 	s *= dot(D.xyz, float3(0.33, 0.33, 0.33));
 //	s *= 0.5*fIsUp+0.5;
 
+	#ifdef GBUFFER_OPTIMIZATION
+	// Preserve the material when rain replaces position.xy via the FP16 accumulator.
+	if (gbd.ggx.x >= 0)
+		return float4(ggx_pack_normal(_N, gbd.ggx), -2, s);
+#endif
 	return float4(_N,s);
 }

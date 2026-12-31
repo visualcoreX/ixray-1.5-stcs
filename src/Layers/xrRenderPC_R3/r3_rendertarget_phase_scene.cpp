@@ -90,6 +90,11 @@ void	CRenderTarget::phase_scene_begin	()
 	   //else								u_setrt		(rt_Position,	rt_Color, rt_Normal,		pZB);
    }
 
+	// Every GGX variant writes chroma, including neutral for scalar masks.
+	// Combine only reads GGX pixels, so no full-screen clear is necessary.
+	if (rt_GGXChroma)
+		RCache.set_RT(rt_GGXChroma->pRT, RImplementation.o.dx10_gbuffer_opt ? 2 : 3);
+
 	// Stencil - write 0x1 at pixel pos
 	RCache.set_Stencil					( TRUE,D3DCMP_ALWAYS,0x01,0xff,0x7f,D3DSTENCILOP_KEEP,D3DSTENCILOP_REPLACE,D3DSTENCILOP_KEEP);
 

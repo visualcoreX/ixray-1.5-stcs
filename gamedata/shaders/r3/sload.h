@@ -21,6 +21,9 @@ static const float2 MSAAOffsets[8] = { float2(1,-3), float2(-1,3), float2(5,1), 
 //////////////////////////////////////////////////////////////////////////////////////////
 struct	surface_bumped
 {
+#ifdef MODEL_GGX
+	float2 material_uv;
+#endif
 	float4	base;
 	float3	normal;
 	float	gloss;
@@ -136,6 +139,9 @@ surface_bumped sload_i( p_bumped I)
 	surface_bumped	S;
    
 	UpdateTC(I);	//	All kinds of parallax are applied here.
+#ifdef MODEL_GGX
+	S.material_uv = I.tcdh.xy;
+#endif
 
 	float4 	Nu	= s_bump.Sample( smp_base, I.tcdh );		// IN:	normal.gloss
 	float4 	NuE	= s_bumpX.Sample( smp_base, I.tcdh);	// IN:	normal_error.height
@@ -178,6 +184,9 @@ surface_bumped sload_i( p_bumped I, float2 pixeloffset )
 #endif
 
 	UpdateTC(I);	//	All kinds of parallax are applied here.
+#ifdef MODEL_GGX
+	S.material_uv = I.tcdh.xy;
+#endif
 
 	float4 	Nu	= s_bump.Sample( smp_base, I.tcdh );		// IN:	normal.gloss
 	float4 	NuE	= s_bumpX.Sample( smp_base, I.tcdh);	// IN:	normal_error.height

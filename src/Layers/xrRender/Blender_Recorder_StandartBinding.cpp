@@ -293,8 +293,10 @@ static cl_collim_reflect_ind	binder_collim_reflect_ind;
 class cl_collim_cube : public R_constant_setup {
 	virtual void setup(R_constant* C)
 	{
-		if (g_pGamePersistent && r_dsgraph_hud_sorted_now)	RCache.set_c (C, g_pGamePersistent->hud_collim_cube);
-		else												RCache.set_c (C, 0.f, 0.f, 0.f, 0.f);
+		const bool hud = g_pGamePersistent && r_dsgraph_hud_sorted_now;
+		// The cube may still be populated for weapon materials when lenses are disabled.
+		const bool skyOnly = !hud || !ps_r__common_flags.test(RFLAG_LENS_CUBE);
+		RCache.set_c(C, hud ? g_pGamePersistent->hud_collim_cube.x : 0.f, skyOnly ? 1.f : 0.f, 0.f, 0.f);
 	}
 };
 static cl_collim_cube	binder_collim_cube;
@@ -672,6 +674,10 @@ void	CBlender_Compile::SetMapping	()
 	r_Constant				("m_actor_params",	&binder_actor_params);
 	r_Constant				("m_affects",		&binder_affects);
 
+#ifdef USE_DX10
+	extern R_constant_setup* ggx_response_binding();
+	r_Constant("ggx_responses", ggx_response_binding());
+#endif
 	// Gunslinger 3D PiP scope lens shader constants
 	r_Constant				("m_hud_params",	&binder_hud_params);
 	r_Constant				("m_zoom_deviation",&binder_zoom_deviation);

@@ -3,6 +3,7 @@
 #endif
 
 #include "common.h"
+#include "model_ggx.h"
 #include "sload.h"
 
 #ifdef	ATOC
@@ -102,6 +103,9 @@ f_deffer 	main	( p_bumped I )
   						mask );
 #endif
 
+#ifdef MODEL_GGX
+	apply_model_ggx(O, S.material_uv, Ne.xyz, ms);
+#endif
 	return 	O	;
 }
 

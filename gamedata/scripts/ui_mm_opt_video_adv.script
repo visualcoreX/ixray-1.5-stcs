@@ -407,6 +407,11 @@ function opt_video_adv:InitControls(x, y, xml, handler)
 	xml:InitStatic								("video_adv:cap_lens_cube",			_st)
 	ctl			= xml:InitCheck					("video_adv:check_lens_cube",			_st)
 	handler.m_preconditions[ctl]		= only_3_and_more_mode
+-- GGX model materials share the cube with the lenses but have their own switch.
+	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
+	xml:InitStatic								("video_adv:cap_ggx",			_st)
+	ctl			= xml:InitCheck					("video_adv:check_ggx",			_st)
+	handler.m_preconditions[ctl]		= only_3_and_more_mode
 -- Gunslinger npc_lasers
 	_st				= xml:InitStatic			("video_adv:templ_item",				self.scroll_v)
 	xml:InitStatic								("video_adv:cap_npc_lasers",			_st)

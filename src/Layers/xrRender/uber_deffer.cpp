@@ -92,6 +92,17 @@ void	uber_deffer	(CBlender_Compile& C, bool hq, LPCSTR _vspec, LPCSTR _pspec, BO
 		strcat			(ps,"-hq");
 	}
 
+	// Only opted-in model surfaces need the extra pixel shader variant.
+#ifdef USE_DX10
+	auto* ggx = !lmap && !xr_strcmp(_vspec, "model") && !xr_strcmp(_pspec, "base") ?
+		DEV->m_textures_description.GetGGX(fname) : nullptr;
+	if (ggx)
+	{
+		string256 variant;
+		strconcat(sizeof(variant), variant, ggx->colored ? "ggxs_" : (ggx->map.size() ? "ggxm_" : "ggxc_"), ps);
+		xr_strcpy(ps, variant);
+	}
+#endif
 	// Uber-construct
 	C.r_Pass		(vs,ps,	FALSE);
 #ifdef	USE_DX10
@@ -100,6 +111,12 @@ void	uber_deffer	(CBlender_Compile& C, bool hq, LPCSTR _vspec, LPCSTR _pspec, BO
 	//C.r_Sampler		("s_bump",		fnameA,				false,	D3DTADDRESS_WRAP,	D3DTEXF_ANISOTROPIC,D3DTEXF_LINEAR,	D3DTEXF_ANISOTROPIC);
 	//C.r_Sampler		("s_bumpD",		dt,					false,	D3DTADDRESS_WRAP,	D3DTEXF_ANISOTROPIC,D3DTEXF_LINEAR,	D3DTEXF_ANISOTROPIC);
 	//C.r_Sampler		("s_detail",	dt,					false,	D3DTADDRESS_WRAP,	D3DTEXF_ANISOTROPIC,D3DTEXF_LINEAR,	D3DTEXF_ANISOTROPIC);
+	if (ggx)
+	{
+		C.r_Constant("ggx_params", ggx);
+		if (ggx->map.size())
+			C.r_dx10Texture("s_ggx_map", ggx->map);
+	}
 	C.r_dx10Texture		("s_base",		C.L_textures[0]);
 	C.r_dx10Texture		("s_bumpX",		fnameB);	// should be before base bump
 	C.r_dx10Texture		("s_bump",		fnameA);

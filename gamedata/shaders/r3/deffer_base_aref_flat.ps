@@ -3,6 +3,7 @@
 #endif
 
 #include "common.h"
+#include "model_ggx.h"
 #include "sload.h"
 
 #ifdef	ATOC
@@ -114,6 +115,9 @@ f_deffer 	main	( p_flat I )
 								float4 	(I.position.xyz + Ne.xyz*def_virtualh/2.h	, 	ms			),
 								float4	(D.rgb,											def_gloss	),
 								mask );
+#endif
+#ifdef MODEL_GGX
+	apply_model_ggx(O, I.tcdh.xy, Ne.xyz, ms);
 #endif
   return O;
 }

@@ -750,6 +750,9 @@
 	<string id="ui_mm_lens_cube">
 		<text>Dynamic lens reflections</text>
 	</string>
+	<string id="ui_mm_ggx">
+		<text>Dynamic weapon reflections</text>
+	</string>
 	<string id="ui_mm_lens_factor">
 		<text>3D-lens FPS</text>
 	</string>

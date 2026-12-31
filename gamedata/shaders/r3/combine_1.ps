@@ -9,6 +9,14 @@
 
 uniform	Texture2D					s_half_depth;
 
+#ifdef GGX_CHROMA
+#ifdef USE_MSAA
+TEXTURE2DMS(float4, MSAA_SAMPLES) s_ggx_chroma;
+#else
+Texture2D s_ggx_chroma;
+#endif
+#endif
+
 //#include "ssao_blur.ps"
 
 #ifdef HDAO
@@ -120,7 +128,7 @@ _out main ( _input I, uint iSample : SV_SAMPLEINDEX )
 	float sun_occ = P.w*2;
 
 	mtl = xmaterial;
-	L += Ldynamic_color * sun_occ * plight_infinity	(mtl, P.xyz, N.xyz, Ldynamic_dir);
+	L += Ldynamic_color * sun_occ * plight_infinity	(mtl, P.xyz, N.xyz, Ldynamic_dir, gbd.ggx);
 #endif
 
 	// hemisphere
@@ -165,7 +173,37 @@ _out main ( _input I, uint iSample : SV_SAMPLEINDEX )
 #endif
 #endif // USE_HDAO
 	
-	hmodel	(hdiffuse, hspecular, mtl, N.w, D.w, P.xyz, N.xyz);
+	// Apply the two gains before saturation. A zero direct gain must still
+	// allow the environment to reflect, and vice versa.
+	float3 directMask = D.www;
+	float3 envMask = D.www;
+	float2 surface = gbd.ggx;
+	[branch] if (surface.x >= 0)
+	{
+		float4 response = ggx_response(surface);
+		// Scalar bump masks retain their original saturation curve.
+		envMask = saturate(D.w * response.y) * response.w;
+		directMask = saturate(D.w * response.x);
+#ifdef GGX_CHROMA
+		// Same pixel and sample as the mask. Read only on GGX surfaces.
+#ifdef USE_MSAA
+		float2 chroma = s_ggx_chroma.Load(int3(texCoord, 0), ISAMPLE).rg;
+#else
+		float2 chroma = s_ggx_chroma.Load(int3(I.pos2d.xy, 0)).rg;
+#endif
+		if (chroma.x > 0)
+		{
+			// Clamp only the reconstructed texture, not the scaled HDR response.
+			// Clipping channels separately after gain turns tinted highlights white.
+			float2 c = (chroma * 255.0 - 128.0) / 254.0;
+			float3 rgb = saturate(gbd.gloss + float3(c.x - c.y, c.y, -c.x - c.y));
+			directMask = rgb * response.x;
+			envMask = rgb * response.y * response.w;
+		}
+#endif
+		surface.y = response.z;
+	}
+	hmodel	(hdiffuse, hspecular, mtl, N.w, envMask, P.xyz, N.xyz, surface);
 //      hmodel		(hdiffuse, hspecular, mtl, 1, D.w, P.xyz, N.xyz);
 //	hdiffuse*=hdiffuse;			//. high contrast hemi
 //	hdiffuse*=(D.rgb*0.8 + 0.2h);	// rise texture contrast for diffuse lighting
@@ -178,7 +216,7 @@ _out main ( _input I, uint iSample : SV_SAMPLEINDEX )
         float4         C           = D*light       ;                             // rgb.gloss * light(diffuse.specular)
 //        float3         spec        = (C.rgb*.5h + .5h)*C.w + hspecular + hspecular + hspecular;			// replicated specular
 #ifndef SPEC_TINT_BY_LIGHT
-	float3         spec        = C.www         + hspecular;      // replicated specular
+	float3         spec        = L.w * directMask + hspecular;
 #else
 	//	The accumulator keeps the lights' specular as ONE number (Ldynamic_color.w is the mean of the
 	//	colour), so every highlight came out white -- a red laser dot left a white glare on a wet road.
@@ -187,11 +225,11 @@ _out main ( _input I, uint iSample : SV_SAMPLEINDEX )
 	//	Where hardly any light arrives the ratio means nothing: stay white there.
 	float          spec_lum    = dot( L.rgb, 1.h/3.h );
 	float3         spec_tint   = lerp( 1.h, L.rgb / max( spec_lum, 1e-4 ), saturate( spec_lum*256 ) );
-	float3         spec        = C.w*spec_tint + hspecular;      // specular, in the colour of the light
+	float3         spec        = L.w * directMask * spec_tint + hspecular;      // specular, in the colour of the light
 #endif
 
 #ifdef         USE_SUPER_SPECULAR
-                      spec      = (C.rgb*.5h + .5h)*C.w + hspecular        ;
+                      spec      = (C.rgb*.5h + .5h) * L.w * directMask + hspecular;
 #endif
 //		float3       color     = C.rgb + D.rgb*spec     ;
 //		float3       color     = C.rgb + (D.rgb*spec+spec)/0.5h;

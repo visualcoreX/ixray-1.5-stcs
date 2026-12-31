@@ -1,0 +1,59 @@
+; R3 deferred model surfaces. Keys are lowercase base texture paths without .dds.
+; r3_ggx off/on switches live. Restart after changing profiles or maps.
+; r3_ggx_env blends from stock (0) to local reflections (1), independently of r3_lens_cube.
+; r3_ggx_env_gain scales local reflection brightness globally (0..8, default 1).
+; specular_texture = path without .dds, linear RGBA (e.g. BC3, with mips).
+; RGB replaces the bump specular mask, alpha replaces gloss_texture. Both
+; single-channel and packed gloss are multiplied by gloss. If the packed
+; file is missing, use bump specular and gloss_texture or constant gloss.
+; env_strength and specular_strength scale the mask independently (0..8, default 1).
+; RGB maps keep their channel ratios above 1. Bump masks still saturate at 1.
+; Zero disables the corresponding component.
+; env_gain scales the masked reflection linearly (0..8, default 1), including
+; fully reflective pixels. Local cube gain = env_gain * r3_ggx_env_gain.
+; Up to 16 distinct combinations of the two strengths, Fresnel and gain.
+; Gloss values, maps and texture names do not consume additional slots.
+; Higher gloss sharpens both direct highlights and reflected surroundings.
+[materials]
+wpn\pm          = material_pm
+wpn\wpn_ak74m   = material_ak74
+
+wpn\wpn_lr300_1_diff    = material_lr300
+wpn\wpn_lr300_2_diff    = material_lr300
+wpn\wpn_lr300_gl        = material_lr300
+wpn\wpn_lr300_upper     = material_lr300
+wpn\wpn_lr300_lower     = material_lr300
+
+act\cod_ghosts_fed_gloves   = material_seva
+
+[material_gunmetal]
+env_strength      = 4.00
+env_gain          = 4.00
+fresnel_strength  = 0.1      ; 0..1, grazing boost only. 1 = original GGX, 0 = constant F0
+specular_model    = ggx       ; legacy or omitted keeps the stock shader
+specular_strength = 4.00      ; direct highlights only
+gloss             = 0.50      ; 0..1, higher gives a narrower highlight
+
+[material_hands]
+env_strength      = 2.00
+env_gain          = 2.00
+fresnel_strength  = 0.05
+specular_model    = ggx
+specular_strength = 4.00
+gloss             = 0.30
+
+[material_pm]:material_gunmetal
+gloss             = 0.50
+
+[material_ak74]:material_gunmetal
+specular_texture  = wpn\wpn_ak74m_spec
+; Optional linear red channel, multiplied by gloss. Use gloss = 1 for the full range.
+; gloss_texture   = wpn\wpn_ak74m_gloss
+gloss             = 0.92 ;0.50
+
+[material_lr300]:material_gunmetal
+gloss             = 0.50
+
+[material_seva]:material_hands
+gloss_texture   = act\cod_ghosts_fed_gloves_gloss
+gloss             = 1.00

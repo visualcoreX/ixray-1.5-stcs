@@ -254,8 +254,130 @@ void CTextureDescrMngr::LoadTHM(LPCSTR initial)
 								cached ? "from cache" : "read", T.GetElapsed_ms());
 }
 
+#ifdef USE_DX10
+// The camera cube is updated after the main geometry passes. Request it
+// only on frames that actually bind a reflective model, even without a sight.
+u32 ggx_model_frame = u32(-1);
+
+// The four bits formerly storing Fresnel select a shared response instead.
+// Identical responses share a slot even across different gloss maps.
+struct ggx_response_table : R_constant_setup
+{
+	enum { capacity = 16 };
+	Fvector4 values[capacity];
+	u32 count = 0;
+
+	void setup(R_constant* C) override
+	{
+		for (u32 i = 0; i < count; ++i)
+			RCache.set_ca(C, i, values[i]);
+	}
+
+	u32 find_or_add(float direct, float env, float fresnel, float gain)
+	{
+		for (u32 i = 0; i < count; ++i)
+			if (values[i].x == direct && values[i].y == env && values[i].z == fresnel && values[i].w == gain)
+				return i;
+		if (count < capacity)
+		{
+			values[count].set(direct, env, fresnel, gain);
+			return count++;
+		}
+		return capacity;
+	}
+};
+static ggx_response_table ggx_responses;
+
+R_constant_setup* ggx_response_binding()
+{
+	return &ggx_responses;
+}
+
+void CTextureDescrMngr::ggx_material::setup(R_constant* C)
+{
+	if (env_strength > 0.f)
+		ggx_model_frame = Device.dwFrame;
+	RCache.set_c(C, gloss, float(response) / 15.f, ps_r__common_flags.test(RFLAG_GGX) ? 1.f : 0.f, 0.f);
+}
+
+CTextureDescrMngr::ggx_material* CTextureDescrMngr::GetGGX(const shared_str& texture)
+{
+	auto it = m_ggx.find(texture);
+	return it == m_ggx.end() ? nullptr : &it->second;
+}
+
+void CTextureDescrMngr::LoadGGX()
+{
+	string_path path;
+	if (!FS.exist(path, "$game_config$", "render\\materials.ltx"))
+		return;
+	CInifile ini(path);
+	if (!ini.section_exist("materials"))
+		return;
+	ggx_responses.count = 0;
+	const int count = ini.line_count("materials");
+	for (int i = 0; i < count; ++i)
+	{
+		LPCSTR texture, profile;
+		if (!ini.r_line("materials", i, &texture, &profile) || !profile || !ini.section_exist(profile))
+			continue;
+		LPCSTR model = ini.line_exist(profile, "specular_model") ? ini.r_string(profile, "specular_model") : nullptr;
+		if (!model || _stricmp(model, "ggx"))
+			continue;
+		float direct = ini.line_exist(profile, "specular_strength") ? ini.r_float(profile, "specular_strength") : 1.f;
+		float env = ini.line_exist(profile, "env_strength") ? ini.r_float(profile, "env_strength") : 1.f;
+		float fresnel = ini.line_exist(profile, "fresnel_strength") ? ini.r_float(profile, "fresnel_strength") : 1.f;
+		float gain = ini.line_exist(profile, "env_gain") ? ini.r_float(profile, "env_gain") : 1.f;
+		clamp(gain, 0.f, 8.f);
+		clamp(direct, 0.f, 8.f);
+		clamp(env, 0.f, 8.f);
+		clamp(fresnel, 0.f, 1.f);
+		const u32 response = ggx_responses.find_or_add(direct, env, fresnel, gain);
+		if (response == ggx_response_table::capacity)
+		{
+			Msg("! GGX: more than 16 distinct strength/Fresnel combinations, using legacy for %s", texture);
+			continue;
+		}
+		auto& mat = m_ggx[texture];
+		mat.response = response;
+		mat.env_strength = env * gain;
+		if (ini.line_exist(profile, "gloss"))
+			mat.gloss = ini.r_float(profile, "gloss");
+		clamp(mat.gloss, 0.f, 1.f);
+		LPCSTR spec = ini.line_exist(profile, "specular_texture") ? ini.r_string(profile, "specular_texture") : nullptr;
+		if (spec && *spec)
+		{
+			if (FS.exist(path, "$game_textures$", spec, ".dds"))
+			{
+				mat.map = spec;
+				mat.colored = true;
+				m_ggx_color = true;
+				Msg("* GGX: %s uses RGB specular + alpha gloss from %s.dds", texture, spec);
+			}
+			else
+				Msg("! GGX: missing %s.dds for %s, using bump specular", spec, texture);
+		}
+		LPCSTR map = ini.line_exist(profile, "gloss_texture") ? ini.r_string(profile, "gloss_texture") : nullptr;
+		if (!mat.colored && map && *map)
+		{
+			if (FS.exist(path, "$game_textures$", map, ".dds"))
+				mat.map = map;
+			else
+				Msg("! GGX: missing %s.dds for %s, using constant gloss", map, texture);
+		}
+		Msg("* GGX: %s -> [%s], gloss %.2f, direct %.2f, env %.2f, fresnel %.2f, gain %.2f", texture, profile, mat.gloss, direct, env, fresnel, gain);
+	}
+}
+#endif
+
 void CTextureDescrMngr::Load()
 {
+#ifdef USE_DX10
+	// Pass constant tables retain pointers to these nodes across OnAssetsChanged.
+	// Keep the profiles alive with the resource manager, including their map bindings.
+	if (m_ggx.empty())
+		LoadGGX();
+#endif
 	LoadTHM					("$game_textures$");
 	LoadTHM					("$level$");
 }

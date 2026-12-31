@@ -6,6 +6,24 @@
 
 class CTextureDescrMngr
 {
+#ifdef USE_DX10
+public:
+	struct ggx_material : R_constant_setup
+	{
+		float gloss = 0.7f;
+		float env_strength = 1.f;
+		u32 response = 0;
+		bool colored = false;
+		shared_str map;
+		void setup(R_constant* C) override;
+	};
+	ggx_material* GetGGX(const shared_str& texture);
+	bool HasGGXColor() const { return m_ggx_color; }
+private:
+	bool m_ggx_color = false;
+	xr_map<shared_str, ggx_material> m_ggx;
+	void LoadGGX();
+#endif
 	struct texture_assoc
 	{
 		shared_str			detail_name;

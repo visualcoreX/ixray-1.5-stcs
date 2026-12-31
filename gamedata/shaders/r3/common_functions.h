@@ -132,8 +132,45 @@ float2 gbuf_pack_normal( float3 norm )
    return res;
 }
 
+#ifdef GBUFFER_OPTIMIZATION
+// Stock packed normals have nonnegative Y. GGX uses negative Y, two 10-bit
+// octahedral coordinates in the FP16 mantissas and normal exponents 1..16.
+// Leave position.w entirely to the stock hemi/material encoder.
+float2 ggx_oct_fold(float2 v)
+{
+	return (1 - abs(v.yx)) * float2(v.x >= 0 ? 1 : -1, v.y >= 0 ? 1 : -1);
+}
+
+float2 ggx_pack_normal(float3 n, float2 params)
+{
+	n /= max(dot(abs(n), float3(1,1,1)), 1e-6);
+	float2 oct = n.z >= 0 ? n.xy : ggx_oct_fold(n.xy);
+	uint2 coords = uint2(round(saturate(oct * 0.5 + 0.5) * 1023));
+	uint2 q = uint2(round(saturate(params) * float2(31, 15)));
+	uint2 bits = ((113u + (q & 15u)) << 23) | (coords << 13);
+	return asfloat(bits | uint2((q.x & 16u) << 27, 0x80000000u));
+}
+
+float2 ggx_unpack_params(float2 packed)
+{
+	uint2 bits = asuint(packed);
+	uint2 q = ((bits >> 23) & 255u) - 113u;
+	q.x |= (bits.x >> 27) & 16u;
+	return packed.y < 0 ? float2(q) / float2(31, 15) : float2(-1, 0);
+}
+#endif
+
 float3 gbuf_unpack_normal( float2 norm )
 {
+#ifdef GBUFFER_OPTIMIZATION
+	if (norm.y < 0)
+	{
+		float2 xy = float2((asuint(norm) >> 13) & 1023u) * (2.0 / 1023) - 1;
+		float3 n = float3(xy, 1 - abs(xy.x) - abs(xy.y));
+		if (n.z < 0) n.xy = ggx_oct_fold(n.xy);
+		return normalize(n);
+	}
+#endif
    float3 res;
 
    res.xy = ( 2.0 * abs( norm ) ) - float2(1,1);
@@ -179,6 +216,9 @@ f_deffer pack_gbuffer( float4 norm, float4 pos, float4 col, uint imask )
 #endif
 {
 	f_deffer res;
+#ifdef GGX_CHROMA
+	res.chroma = 0; // reserved for scalar bump masks, including when mixed with RGB models
+#endif
 
 #ifndef GBUFFER_OPTIMIZATION
 	res.position	= pos;
@@ -240,6 +280,7 @@ gbuffer_data gbuffer_load_data( float2 tc : TEXCOORD, float2 pos2d, int iSample 
 
 	gbd.C		= C.xyz;
 	gbd.gloss	= C.w;
+	gbd.ggx = ggx_unpack_params(P.xy);
 
 	return gbd;
 }
@@ -295,6 +336,13 @@ gbuffer_data gbuffer_load_data( float2 tc : TEXCOORD, uint iSample )
 
 	gbd.C		= C.xyz;
 	gbd.gloss	= C.w;
+	gbd.ggx = float2(-1, 0);
+	if (P.w < 0)
+	{
+		uint bits = asuint(P.w);
+		gbd.ggx = float2((bits >> 13) & 31u, ((bits >> 23) & 255u) - 113u) / float2(31, 15);
+		gbd.mtl = float((bits >> 18) & 31u) * (1.333333333 / 31);
+	}
 
 	return gbd;
 }

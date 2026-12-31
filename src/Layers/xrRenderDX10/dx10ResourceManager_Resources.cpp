@@ -300,7 +300,17 @@ SPS*	CResourceManager::_CreatePS			(LPCSTR _name)
 		// Open file
 		includer					Includer;
 		string_path					cname;
-		strconcat					(sizeof(cname), cname,::Render->getShaderPath(),_name,".ps");
+		// Keep the variant in the resource/cache key, share the stock source file.
+		const bool mapped = !strncmp(_name, "ggxm_", 5);
+		const bool colored = !strncmp(_name, "ggxs_", 5);
+		const bool ggx = colored || mapped || !strncmp(_name, "ggxc_", 5);
+		D3D_SHADER_MACRO materialDefines[3] = {};
+		int n = 0;
+		if (ggx)
+			materialDefines[n++] = {"MODEL_GGX", colored ? "3" : (mapped ? "2" : "1")};
+		if ((ggx || !strncmp(_name, "combine_1", 9)) && m_textures_description.HasGGXColor())
+			materialDefines[n++] = {"GGX_CHROMA", "1"};
+		strconcat(sizeof(cname), cname, ::Render->getShaderPath(), ggx ? _name + 5 : _name, ".ps");
 		FS.update_path				(cname,	"$game_shaders$", cname);
 
 		// duplicate and zero-terminate
@@ -336,7 +346,7 @@ SPS*	CResourceManager::_CreatePS			(LPCSTR _name)
 		//_hr = ::Render->shader_compile	(name,data,size, NULL, &Includer, c_entry, c_target, D3DXSHADER_DEBUG | D3DXSHADER_PACKMATRIX_ROWMAJOR, &pShaderBuf, &pErrorBuf, NULL);
 		//_hr = ::Render->shader_compile(name,data,size, NULL, &Includer, c_entry, c_target, D3D10_SHADER_DEBUG | D3D10_SHADER_PACK_MATRIX_ROW_MAJOR, &pShaderBuf, &pErrorBuf, NULL);
 		startup_compile_begin();
-		_hr = ::Render->shader_compile(name,data,size, NULL, &Includer, c_entry, c_target, D3D10_SHADER_PACK_MATRIX_ROW_MAJOR, &pShaderBuf, &pErrorBuf, NULL);
+		_hr = ::Render->shader_compile(name,data,size, n ? materialDefines : nullptr, &Includer, c_entry, c_target, D3D10_SHADER_PACK_MATRIX_ROW_MAJOR, &pShaderBuf, &pErrorBuf, NULL);
 		startup_compile_end(name);
 		//_hr = ::Render->shader_compile(name,data,size, NULL, &Includer, c_entry, c_target, D3D10_SHADER_PACK_MATRIX_ROW_MAJOR | D3D10_SHADER_AVOID_FLOW_CONTROL, &pShaderBuf, &pErrorBuf, NULL);
 		//_hr = D3DXCompileShader		(text,text_size, NULL, &Includer, c_entry, c_target, D3DXSHADER_DEBUG | D3DXSHADER_PACKMATRIX_ROWMAJOR, &pShaderBuf, &pErrorBuf, NULL);

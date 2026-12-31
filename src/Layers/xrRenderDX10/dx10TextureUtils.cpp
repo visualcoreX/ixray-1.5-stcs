@@ -34,7 +34,7 @@ TextureFormatPairs	TextureFormatList[] =
 		//D3DFMT_A8P8 Not available 
 		//D3DFMT_P8 Not available 
 	{ D3DFMT_L8,			DXGI_FORMAT_R8_UNORM}, // Note: Use .r swizzle in shader to duplicate red to other components to get D3D9 behavior. 
-		//D3DFMT_A8L8 Not available 
+	{ D3DFMT_A8L8, DXGI_FORMAT_R8G8_UNORM }, // two independent channels for GGX chroma
 		//D3DFMT_A4L4 Not available 
 	{ D3DFMT_V8U8,			DXGI_FORMAT_R8G8_SNORM},
 		//D3DFMT_L6V5U5 Not available 

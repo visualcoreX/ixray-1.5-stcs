@@ -618,6 +618,8 @@ void CRender::render_forward				()
 // passes alone. The actor is left out (his camera). Called after the frame's deferred lists and its emissive pass,
 // so what the face's view adds to those lists is drawn or dropped here and the frame's own are never touched.
 extern float		ps_r3_lens_cube_far;
+extern float ps_r3_ggx_env;
+extern u32 ggx_model_frame;
 extern CObject*		g_subspace_skip;
 void CRender::render_lens_cube()
 {
@@ -625,12 +627,12 @@ void CRender::render_lens_cube()
 	// the 3D scope's world-only frame: the face waits for the next presented one (the faces go by a count of their
 	// own, not the frame's: lens frames fall on every second frame, and three faces never came round)
 	if (g_pGamePersistent->m_bLensFrameNow)								return;
-	// only while what is in hand mirrors anything -- the glass's mirror is the coating's colour times the strength
-	// (CWeapon::CollimatorReflect, 0 for a gun with no such glass, a knife, empty hands) -- and the options have it
-	// on (r3_lens_cube): cleared, the glass mirrors the weather's sky alone
+	// The sight and deferred GGX models share a single face update.
+	const bool models = ggx_model_frame == Device.dwFrame && ps_r3_ggx_env > 0.f
+		&& ps_r__common_flags.test(RFLAG_GGX);
 	const Fvector4&	refl	= g_pGamePersistent->hud_collim_reflect;
-	if (!ps_r__common_flags.test(RFLAG_LENS_CUBE) || ps_r3_lens_cube_far <= 0.f || !pLastSector
-		|| refl.x + refl.y + refl.z <= 0.f)
+	const bool lenses = ps_r__common_flags.test(RFLAG_LENS_CUBE) && refl.x + refl.y + refl.z > 0.f;
+	if ((!models && !lenses) || ps_r3_lens_cube_far <= 0.f || !pLastSector)
 	{
 		Target->lens_cube_clear();
 		return;

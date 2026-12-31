@@ -3,6 +3,26 @@
 
 #include "Blender_combine.h"
 
+extern float ps_r3_ggx_env;
+extern float ps_r3_ggx_env_gain;
+
+static void bind_ggx_environment(CBlender_Compile& C)
+{
+	struct environment_setup : R_constant_setup
+	{
+		void setup(R_constant* constant) override
+		{
+			const bool enabled = ps_r__common_flags.test(RFLAG_GGX);
+			RCache.set_c(constant, enabled ? ps_r3_ggx_env : 0.f, ps_r3_ggx_env_gain, 0.f, 0.f);
+		}
+	};
+	static environment_setup params;
+	C.r_Constant("ggx_environment", &params);
+	C.r_dx10Texture("s_lens_cube", "$user$lens_cube");
+	C.r_dx10Texture("s_ggx_chroma", "$user$ggx_chroma");
+	C.r_dx10Sampler("smp_linear");
+}
+
 CBlender_combine::CBlender_combine	()	{	description.CLS		= 0;	}
 CBlender_combine::~CBlender_combine	()	{	}
 
@@ -45,6 +65,7 @@ void	CBlender_combine::Compile(CBlender_Compile& C)
 		jitter(C);
 
 		C.r_dx10Sampler		("smp_nofilter");
+		bind_ggx_environment(C);
 		C.r_dx10Sampler		("smp_material");
 		C.r_dx10Sampler		("smp_rtlinear");
 		C.r_End				();
@@ -176,6 +197,7 @@ void	CBlender_combine_msaa::Compile(CBlender_Compile& C)
       jitter(C);
 
       C.r_dx10Sampler		("smp_nofilter");
+      bind_ggx_environment(C);
       C.r_dx10Sampler		("smp_material");
       C.r_dx10Sampler		("smp_rtlinear");
       C.r_End				();

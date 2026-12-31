@@ -52,6 +52,7 @@ void	CRenderTarget::u_setrt			(const ref_rt& _1, const ref_rt& _2, const ref_rt&
 	if (_1) RCache.set_RT(_1->pRT,	0); else RCache.set_RT(NULL,0);
 	if (_2) RCache.set_RT(_2->pRT,	1); else RCache.set_RT(NULL,1);
 	if (_3) RCache.set_RT(_3->pRT,	2); else RCache.set_RT(NULL,2);
+	RCache.set_RT(NULL, 3);
 	RCache.set_ZB							(zb);
 //	RImplementation.rmNormal				();
 }
@@ -87,6 +88,8 @@ void	CRenderTarget::u_setrt			(const ref_rt& _1, const ref_rt& _2, ID3DDepthSten
 
 	if (_1) RCache.set_RT(_1->pRT,	0); else RCache.set_RT(NULL,0);
 	if (_2) RCache.set_RT(_2->pRT,	1); else RCache.set_RT(NULL,1);
+	RCache.set_RT(NULL, 2);
+	RCache.set_RT(NULL, 3);
 	RCache.set_ZB							(zb);
 //	RImplementation.rmNormal				();
 }
@@ -100,6 +103,7 @@ void	CRenderTarget::u_setrt			(u32 W, u32 H, ID3DRenderTargetView* _1, ID3DRende
 	RCache.set_RT							(_1,	0);
 	RCache.set_RT							(_2,	1);
 	RCache.set_RT							(_3,	2);
+	RCache.set_RT(NULL, 3);
 	RCache.set_ZB							(zb);
 //	RImplementation.rmNormal				();
 }
@@ -349,6 +353,20 @@ CRenderTarget::CRenderTarget		()
 	//	NORMAL
 	{
 		rt_Position.create(r2_RT_P, s_dwWidth, s_dwHeight, D3DFMT_A16B16G16R16F, SampleCount);
+		if (dxRenderDeviceRender::Instance().Resources->m_textures_description.HasGGXColor())
+		{
+			// Keep luminance in albedo.a. Fall back to the albedo format on
+			// devices without two-channel MSAA render targets.
+			UINT support = 0, levels = 0;
+			UINT required = D3D10_FORMAT_SUPPORT_RENDER_TARGET | D3D10_FORMAT_SUPPORT_SHADER_LOAD;
+			if (SampleCount > 1)
+				required |= D3D10_FORMAT_SUPPORT_MULTISAMPLE_RENDERTARGET | D3D10_FORMAT_SUPPORT_MULTISAMPLE_LOAD;
+			const bool rg = SUCCEEDED(HW.pDevice->CheckFormatSupport(DXGI_FORMAT_R8G8_UNORM, &support))
+				&& (support & required) == required
+				&& SUCCEEDED(HW.pDevice->CheckMultisampleQualityLevels(DXGI_FORMAT_R8G8_UNORM, SampleCount, &levels)) && levels;
+			rt_GGXChroma.create("$user$ggx_chroma", s_dwWidth, s_dwHeight, rg ? D3DFMT_A8L8 : D3DFMT_A8R8G8B8, SampleCount);
+			Msg("* GGX: chroma %s, %ux%u, %u samples", rg ? "RG8" : "RGBA8", s_dwWidth, s_dwHeight, SampleCount);
+		}
 
 		if (RImplementation.o.dx10_msaa)
 			rt_MSAADepth.create(r2_RT_MSAAdepth, s_dwWidth, s_dwHeight, D3DFMT_D24S8, SampleCount);

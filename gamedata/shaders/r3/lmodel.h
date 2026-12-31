@@ -2,17 +2,38 @@
 #define LMODEL_H
 
 #include "common.h"
+#include "ggx.h"
+
+// Matches ggx_response_table. The G-buffer stores the index as a UNORM4.
+uniform float4 ggx_responses[16]; // direct mask, environment mask, Fresnel, environment gain
+float4 ggx_response(float2 ggx)
+{
+	return ggx_responses[uint(round(saturate(ggx.y) * 15))];
+}
+
+// V and L point away from the surface. Keep the diffuse LUT and light
+// attenuation; combine multiplies the direct lobe by the texture mask.
+float model_specular(float legacy, float2 ggx, float3 N, float3 V, float3 L, float3 H)
+{
+	[branch] if (ggx.x < 0) return legacy;
+	float rough = 1 - ggx.x;
+	float a = max(rough * rough, 0.045);
+	float fresnel = 0.04 + 0.96 * ggx_response(ggx).z * pow(1 - saturate(dot(V, H)), 5);
+	return min(ggx_lobe(N, V, L, a) * fresnel, 8.0);
+}
 
 //////////////////////////////////////////////////////////////////////////////////////////
 // Lighting formulas			// 
-float4 plight_infinity( float m, float3 pnt, float3 normal, float3 light_direction )
+float4 plight_infinity( float m, float3 pnt, float3 normal, float3 light_direction, float2 ggx )
 {
   	float3 N			= normal;							// normal 
   	float3 V 		= -normalize	(pnt);					// vector2eye
   	float3 L 		= -light_direction;						// vector2light
   	float3 H			= normalize	(L+V);						// float-angle-vector 
 //	return tex3D 		(s_material,	float3( dot(L,N), dot(H,N), m ) );		// sample material
-	return s_material.Sample( smp_material, float3( dot(L,N), dot(H,N), m ) ).xxxy;		// sample material
+	float4 light = s_material.Sample( smp_material, float3( dot(L,N), dot(H,N), m ) ).xxxy;
+	light.w = model_specular(light.w, ggx, N, V, L, H);
+	return light;
 }
 /*
 float plight_infinity2( float m, float3 pnt, float3 normal, float3 light_direction )
@@ -32,7 +53,7 @@ float plight_infinity2( float m, float3 pnt, float3 normal, float3 light_directi
 }
 */
 
-float4 plight_local( float m, float3 pnt, float3 normal, float3 light_position, float light_range_rsq, out float rsqr )
+float4 plight_local( float m, float3 pnt, float3 normal, float3 light_position, float light_range_rsq, out float rsqr, float2 ggx )
 {
   	float3 N		= normal;							// normal 
   	float3 L2P 	= pnt-light_position;                         		// light2point 
@@ -43,7 +64,8 @@ float4 plight_local( float m, float3 pnt, float3 normal, float3 light_position, 
   	float  att 	= saturate	(1 - rsqr*light_range_rsq);			// q-linear attenuate
 //	float4 light	= tex3D		(s_material, float3( dot(L,N), dot(H,N), m ) ); 	// sample material
 	float4 light	= s_material.Sample( smp_material, float3( dot(L,N), dot(H,N), m ) ).xxxy;		// sample material
-  	return att*light;
+	light.w = model_specular(light.w, ggx, N, V, L, H);
+	return att*light;
 }
 
 //	TODO: DX10: Remove path without blending

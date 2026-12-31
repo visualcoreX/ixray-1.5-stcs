@@ -768,6 +768,9 @@
 	<string id="ui_mm_lens_cube">
 		<text>Динамич. отражения в линзах</text>
 	</string>
+	<string id="ui_mm_ggx">
+		<text>Динамич. отражения на оружии</text>
+	</string>
 	<string id="ui_mm_lens_factor">
 		<text>FPS 3D-линзы</text>
 	</string>
